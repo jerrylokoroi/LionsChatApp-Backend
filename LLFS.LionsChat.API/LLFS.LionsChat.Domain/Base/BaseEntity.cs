@@ -7,4 +7,6 @@ internal class BaseEntity
     public Guid CreatedById { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public Guid UpdatedById { get; set; }
+
+    //This is me being stupid
 }
