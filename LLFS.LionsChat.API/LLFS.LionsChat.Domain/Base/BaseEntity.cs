@@ -1,6 +1,6 @@
 ﻿namespace LLFS.LionsChat.Domain.Base;
 
-internal class BaseEntity
+public class BaseEntity
 {
     public Guid Id { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
