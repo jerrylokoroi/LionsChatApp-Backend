@@ -5,6 +5,7 @@ namespace LLFS.LionsChat.Domain.Contracts
     public interface IUserRepository
     {
         Task<User?> GetUserByUserNameAsync(string userName);
+        Task<IEnumerable<User>> GetAllUsersAsync();
         Task AddUserAsync(User user);
         Task<bool> UserExistsAsync(string userName);
     }

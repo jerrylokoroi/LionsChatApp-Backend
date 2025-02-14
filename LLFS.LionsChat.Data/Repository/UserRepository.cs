@@ -20,6 +20,11 @@ public class UserRepository : IUserRepository
         await _context.SaveChangesAsync();
     }
 
+    public async Task<IEnumerable<User>> GetAllUsersAsync()
+    {
+        return await _context.Users.ToListAsync();
+    }
+
     public async Task<User?> GetUserByUserNameAsync(string userName)
     {
         return await _context.Users.FirstOrDefaultAsync(u => u.UserName == userName);
