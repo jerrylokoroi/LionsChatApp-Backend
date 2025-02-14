@@ -1,0 +1,46 @@
+﻿using LLFS.LionsChat.Domain.Contracts;
+using LLFS.LionsChat.Domain.Users;
+using Microsoft.AspNetCore.Mvc;
+
+namespace LLFS.LionsChat.API.Controllers;
+
+[ApiController]
+[Route("api/users")]
+public class UserController : Controller
+{
+    private IUserRepository _userRepository;
+
+    public UserController(IUserRepository userRepository)
+    {
+        _userRepository = userRepository;
+    }
+
+    [HttpPost("register")]
+    public async Task<IActionResult> Register([FromBody] User user)
+    {
+        if (string.IsNullOrWhiteSpace(user.UserName) || string.IsNullOrWhiteSpace(user.PasswordHash))
+            return BadRequest("Username and password are required.");
+
+        //Using SecurityProvider to hash the password and generate salt
+        string hashedPassword = SecurityProvider.HashPassword(user.PasswordHash, out string salt);
+
+        var newUser = new User
+        {
+            UserName = user.UserName,
+            PasswordHash = hashedPassword,
+            PasswordSalt = salt,
+            IsAdmin = false, //By default non-admin
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        };
+        try
+        {
+            await _userRepository.AddUserAsync(newUser);
+            return CreatedAtAction(nameof(Register), new { id = newUser.Id }, "User registered successfully.");
+        }
+        catch(InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
+    }
+}
