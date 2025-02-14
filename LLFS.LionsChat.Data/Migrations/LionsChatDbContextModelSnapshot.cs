@@ -22,7 +22,7 @@ namespace LLFS.LionsChat.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("LLFS.LionsChat.Domain.User.User", b =>
+            modelBuilder.Entity("LLFS.LionsChat.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -58,6 +58,20 @@ namespace LLFS.LionsChat.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Users");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("7128d97d-d64e-4005-b63b-b4acc8b989af"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2025, 2, 14, 21, 40, 29, 964, DateTimeKind.Unspecified).AddTicks(9214), new TimeSpan(0, 3, 0, 0, 0)),
+                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
+                            IsAdmin = true,
+                            PasswordHash = "49262DD0364F039F17635EDABBE1A88248A730743EA875CA897C19F062E2B4780DCD8CFA68118A6C6944F70856A49EE16AB316AB27C726F8A05B122870FF29C9",
+                            PasswordSalt = "FEE6B394605267C9DFC454ED261119809E8D3DB983C1729DCB6FCBDF885FB30C28F2E5269ED0C12D3C58A39C9E239D3D546D703F90C7667BE44940FB6C52E257",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2025, 2, 14, 21, 40, 29, 964, DateTimeKind.Unspecified).AddTicks(9286), new TimeSpan(0, 3, 0, 0, 0)),
+                            UpdatedById = new Guid("00000000-0000-0000-0000-000000000000"),
+                            UserName = "admin"
+                        });
                 });
 #pragma warning restore 612, 618
         }
