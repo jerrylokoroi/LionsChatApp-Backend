@@ -1,4 +1,5 @@
 ﻿using LLFS.LionsChat.Domain.Contracts;
+using LLFS.LionsChat.Domain.Security;
 using LLFS.LionsChat.Domain.Users;
 using Microsoft.AspNetCore.Mvc;
 
