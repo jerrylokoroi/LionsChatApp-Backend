@@ -1,5 +1,32 @@
-﻿namespace LLFS.LionsChat.Data.Repository;
+﻿using LLFS.LionsChat.Data.DbContexts;
+using LLFS.LionsChat.Domain.Contracts;
+using LLFS.LionsChat.Domain.Users;
+using Microsoft.EntityFrameworkCore;
 
-class UserRepository
+namespace LLFS.LionsChat.Data.Repository;
+
+public class UserRepository : IUserRepository
 {
+    private LionsChatDbContext _context;
+
+    public UserRepository(LionsChatDbContext context)
+    {
+        _context = context ?? throw new ArgumentNullException(nameof(context));
+    }
+
+    public async Task AddUserAsync(User user)
+    {
+        _context.Users.Add(user);
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task<User?> GetUserByUserNameAsync(string userName)
+    {
+        return await _context.Users.FirstOrDefaultAsync(u => u.UserName == userName);
+    }
+
+    public async Task<bool> UserExistsAsync(string userName)
+    {
+        return await _context.Users.AnyAsync(u => u.UserName == userName);
+    }
 }

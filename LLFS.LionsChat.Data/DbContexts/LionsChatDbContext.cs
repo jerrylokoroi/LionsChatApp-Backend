@@ -1,4 +1,4 @@
-﻿using LLFS.LionsChat.Domain.User;
+﻿using LLFS.LionsChat.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace LLFS.LionsChat.Data.DbContexts;
