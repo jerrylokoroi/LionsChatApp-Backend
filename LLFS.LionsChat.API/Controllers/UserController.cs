@@ -1,6 +1,7 @@
 ﻿using LLFS.LionsChat.Domain.Contracts;
 using LLFS.LionsChat.Domain.Security;
 using LLFS.LionsChat.Domain.Users;
+using LLFS.LionsChat.Domain.Validation;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LLFS.LionsChat.API.Controllers;
@@ -19,8 +20,11 @@ public class UserController : Controller
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] User user)
     {
-        if (string.IsNullOrWhiteSpace(user.UserName) || string.IsNullOrWhiteSpace(user.PasswordHash))
-            return BadRequest("Username and password are required.");
+        if (!RegistrationValidator.IsValidUserName(user.UserName))
+            return BadRequest("Username must be between 3 and 40 characters.");
+
+        if (!RegistrationValidator.IsValidPassword(user.PasswordHash))
+            return BadRequest("Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character.");
 
         string hashedPassword = SecurityProvider.HashPassword(user.PasswordHash, out string salt);
 
@@ -33,12 +37,13 @@ public class UserController : Controller
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow
         };
+
         try
         {
             await _userRepository.AddUserAsync(newUser);
             return CreatedAtAction(nameof(Register), new { id = newUser.Id }, "User registered successfully.");
         }
-        catch(InvalidOperationException ex)
+        catch (InvalidOperationException ex)
         {
             return Conflict(ex.Message);
         }
