@@ -62,25 +62,37 @@ namespace LLFS.LionsChat.Data.Migrations
                     b.HasData(
                         new
                         {
-                            Id = new Guid("a0b72c94-b8e8-4d75-aebf-2168ddb275a1"),
-                            CreatedAt = new DateTimeOffset(new DateTime(2025, 2, 17, 9, 33, 12, 336, DateTimeKind.Unspecified).AddTicks(6868), new TimeSpan(0, 3, 0, 0, 0)),
+                            Id = new Guid("01ca30c0-52a4-4703-8672-c1af274856fd"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2025, 2, 17, 22, 32, 31, 590, DateTimeKind.Unspecified).AddTicks(5922), new TimeSpan(0, 3, 0, 0, 0)),
+                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
+                            IsAdmin = false,
+                            PasswordHash = "B68E5EEF9C82B41F9BB1CE6A1B27285CF84E9381CC7CE6620144909305D91BB19A09FF8A0166E7B574BDFD3D221FBCB497F493DA37AFF9E8A425BD1563D30B4D",
+                            PasswordSalt = "59A71A8CA47AE3789AACA4D5194C2D8B88897B8889165DB7C66E993A2F25519E26E3A2EC524650F59F1DA471BD50AA0C1806A12E3E3097AAB0E78229F497ABC9",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2025, 2, 17, 22, 32, 31, 590, DateTimeKind.Unspecified).AddTicks(5932), new TimeSpan(0, 3, 0, 0, 0)),
+                            UpdatedById = new Guid("00000000-0000-0000-0000-000000000000"),
+                            UserName = "Jerry"
+                        },
+                        new
+                        {
+                            Id = new Guid("2c52c47d-cc29-483a-bf1f-d5477e7d2145"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2025, 2, 17, 22, 32, 31, 590, DateTimeKind.Unspecified).AddTicks(1431), new TimeSpan(0, 3, 0, 0, 0)),
                             CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             IsAdmin = true,
-                            PasswordHash = "4153B6D40385AC3CFAC4F951DBD1DAB0EF66B1AD92290A4E343A008B058C2836754C7B794EDEE55A8AFF76222701636817347C6EDAB786E1A46459672830D699",
-                            PasswordSalt = "5492CF77FEC4F4AD5AA1E23C6E28FBE8EE9536090E92A91CAF08B424D621BDAD43867A6BAECE588E3B6E714943EC5EA933050101D2F36CF1CD2254CDCC3EFA0C",
-                            UpdatedAt = new DateTimeOffset(new DateTime(2025, 2, 17, 9, 33, 12, 336, DateTimeKind.Unspecified).AddTicks(6892), new TimeSpan(0, 3, 0, 0, 0)),
+                            PasswordHash = "FAF45FBB8360BF3333A3AAC47FC6F8EE2A415052EF76244F75AFB41F4DE5947EB942EB28435A7D346E81260DF0B29460FAFE82C2F1808FCF4C77B83D222A86D5",
+                            PasswordSalt = "697A082BA33AB0DCAA67707C25C8FE2E5CEE80887AD997A75E3EF9A59D6DF7F26DEDCCBAFAB71E694200B29F188C47243E80630F306CED799B55FB8B099D743F",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2025, 2, 17, 22, 32, 31, 590, DateTimeKind.Unspecified).AddTicks(1453), new TimeSpan(0, 3, 0, 0, 0)),
                             UpdatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             UserName = "admin"
                         },
                         new
                         {
-                            Id = new Guid("70cbeaf6-3e39-43fe-8048-9ce781bd2388"),
-                            CreatedAt = new DateTimeOffset(new DateTime(2025, 2, 17, 9, 33, 12, 336, DateTimeKind.Unspecified).AddTicks(7508), new TimeSpan(0, 3, 0, 0, 0)),
+                            Id = new Guid("0014b969-1855-469b-9112-297f22f91c98"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2025, 2, 17, 22, 32, 31, 590, DateTimeKind.Unspecified).AddTicks(2043), new TimeSpan(0, 3, 0, 0, 0)),
                             CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             IsAdmin = false,
-                            PasswordHash = "3AB98823C354CDC841CCCA8C44DF1C347680A94DC2EC472A8CDCC50D6D85E86B312A6159971B5CC45EDB117CEFF71C8C88E088C85F8F33B3F63E50351D624D67",
-                            PasswordSalt = "F0388562F5EC800707AD508BEB5D2BBBFCF1E5BBF4875F2C4E7B6BCFB38D1B8A1F27404CDD874CC3C5E6A1737C493E5BB501FC8EFCAC08A0E49C4C17C6DEC087",
-                            UpdatedAt = new DateTimeOffset(new DateTime(2025, 2, 17, 9, 33, 12, 336, DateTimeKind.Unspecified).AddTicks(7510), new TimeSpan(0, 3, 0, 0, 0)),
+                            PasswordHash = "954AB5A7C1CAC365359FBA49FCC1665926BDD5DF0852CE3851BBA4FB16197C69BD7B81F61E77D22DA7DD1E08042261B4F4121B88D4A9279DCCAAB3AAAAB6B47D",
+                            PasswordSalt = "4686F97FF8B5E2C36DD41EA08FF1EFDF517E6D0B717C55FA2DC21F5C995563B7C95C8F5886094676D039658899BB05059443CE9D3C91785DC853E59FA1DD339E",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2025, 2, 17, 22, 32, 31, 590, DateTimeKind.Unspecified).AddTicks(2044), new TimeSpan(0, 3, 0, 0, 0)),
                             UpdatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             UserName = "user"
                         });
