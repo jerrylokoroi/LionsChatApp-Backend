@@ -21,7 +21,7 @@ public class UserController : Controller
     public async Task<IActionResult> Register([FromBody] User user)
     {
         if (!RegistrationValidator.IsValidUserName(user.UserName))
-            return BadRequest("Username must be between 3 and 40 characters.");
+            return BadRequest(new { message = "Username is required." });
 
         if (!RegistrationValidator.IsValidPassword(user.PasswordHash))
             return BadRequest("Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character.");
@@ -41,11 +41,11 @@ public class UserController : Controller
         try
         {
             await _userRepository.AddUserAsync(newUser);
-            return CreatedAtAction(nameof(Register), new { id = newUser.Id }, "User registered successfully.");
+            return CreatedAtAction(nameof(Register), new { id = newUser.Id }, new { message = "User registered successfully." }); 
         }
         catch (InvalidOperationException ex)
         {
-            return Conflict(ex.Message);
+            return Conflict(new { message = ex.Message }); 
         }
     }
 
