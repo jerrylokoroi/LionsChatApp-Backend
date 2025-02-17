@@ -22,7 +22,6 @@ public class UserController : Controller
         if (string.IsNullOrWhiteSpace(user.UserName) || string.IsNullOrWhiteSpace(user.PasswordHash))
             return BadRequest("Username and password are required.");
 
-        //Using SecurityProvider to hash the password and generate salt
         string hashedPassword = SecurityProvider.HashPassword(user.PasswordHash, out string salt);
 
         var newUser = new User
@@ -30,7 +29,7 @@ public class UserController : Controller
             UserName = user.UserName,
             PasswordHash = hashedPassword,
             PasswordSalt = salt,
-            IsAdmin = false, //By default non-admin
+            IsAdmin = false,
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow
         };
@@ -44,4 +43,28 @@ public class UserController : Controller
             return Conflict(ex.Message);
         }
     }
+
+    [HttpPost("assign-admin/{userName}")]
+	public async Task<IActionResult> AssignAdmin(string userName)
+	{
+		var user = await _userRepository.GetUserByUserNameAsync(userName);
+		if (user == null)
+			return NotFound("User not found.");
+
+		if (user.IsAdmin)
+			return BadRequest("User is already an admin.");
+
+		user.IsAdmin = true;
+		user.UpdatedAt = DateTimeOffset.UtcNow;
+
+		try
+		{
+			await _userRepository.UpdateUserAsync(user);
+			return Ok("User assigned admin role successfully.");
+		}
+		catch (InvalidOperationException ex)
+		{
+			return Conflict(ex.Message);
+		}
+	}
 }

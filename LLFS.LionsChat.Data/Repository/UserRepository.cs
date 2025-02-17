@@ -34,4 +34,10 @@ public class UserRepository : IUserRepository
     {
         return await _context.Users.AnyAsync(u => u.UserName == userName);
     }
+
+	public async Task UpdateUserAsync(User user)
+	{
+		_context.Users.Update(user);
+		await _context.SaveChangesAsync();
+	}
 }

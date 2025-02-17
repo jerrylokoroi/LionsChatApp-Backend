@@ -1,4 +1,6 @@
 using LLFS.LionsChat.Data.DbContexts;
+using LLFS.LionsChat.Data.Repository;
+using LLFS.LionsChat.Domain.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace LLFS.LionsChat.API;
@@ -14,9 +16,11 @@ public class Program
         builder.Services.AddDbContext<LionsChatDbContext>(
         dbContextOptions => dbContextOptions.UseNpgsql(configuration)
         );
-        // Add services to the container.
 
-        builder.Services.AddControllers();
+        // Add services to the container.
+		builder.Services.AddScoped<IUserRepository, UserRepository>();
+
+		builder.Services.AddControllers();
 		// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 		builder.Services.AddEndpointsApiExplorer();
 		builder.Services.AddSwaggerGen();

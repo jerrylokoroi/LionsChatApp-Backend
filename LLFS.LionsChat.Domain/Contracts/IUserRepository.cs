@@ -8,5 +8,6 @@ namespace LLFS.LionsChat.Domain.Contracts
         Task<IEnumerable<User>> GetAllUsersAsync();
         Task AddUserAsync(User user);
         Task<bool> UserExistsAsync(string userName);
-    }
+		Task UpdateUserAsync(User user);
+	}
 }
