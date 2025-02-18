@@ -3,6 +3,7 @@ using LLFS.LionsChat.Domain.Contracts;
 using LLFS.LionsChat.Domain.Users;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
+using Xunit;
 
 namespace LLFS.LionsChat.API.Tests.Controllers;
 
@@ -40,7 +41,7 @@ public class UserControllerTests
 	public async Task Register_ReturnsCreated_WhenRegistrationIsSuccessful()
 	{
 		// Arrange
-		var user = new User { UserName = "testuser", PasswordHash = "testpass" };
+		var user = new User { UserName = "testuser", PasswordHash = "Testpass@123" };
 
 		User registeredUser = null;
 		_userRepositoryMock.Setup(r => r.AddUserAsync(It.IsAny<User>()))
@@ -52,7 +53,10 @@ public class UserControllerTests
 
 		// Assert
 		var createdAtResult = Assert.IsType<CreatedAtActionResult>(result);
-		Assert.Equal("User registered successfully.", createdAtResult.Value);
+		var resultValue = createdAtResult.Value as ApiResponse;
+
+		Assert.NotNull(resultValue);
+		Assert.Equal("User registered successfully.", resultValue.Message);
 
 		Assert.NotNull(registeredUser);
 		Assert.Equal(user.UserName, registeredUser.UserName);
@@ -66,17 +70,19 @@ public class UserControllerTests
 	public async Task Register_ReturnsConflict_WhenUserAlreadyExists()
 	{
 		// Arrange
-		var existingUser = new User { UserName = "existinguser", PasswordHash = "testpass" };
-
-		_userRepositoryMock.Setup(r => r.AddUserAsync(It.IsAny<User>()))
-			.ThrowsAsync(new InvalidOperationException("User already exists."));
+		var existingUser = new User { UserName = "existinguser", PasswordHash = "Testpass@123" };
+		_userRepositoryMock.Setup(r => r.UserExistsAsync(existingUser.UserName))
+			.ReturnsAsync(true);
 
 		// Act
 		var result = await _userController.Register(existingUser);
 
 		// Assert
 		var conflictResult = Assert.IsType<ConflictObjectResult>(result);
-		Assert.Equal("User already exists.", conflictResult.Value);
+		var resultValue = conflictResult.Value as ApiResponse;
+
+		Assert.NotNull(resultValue);
+		Assert.Equal("User already exists.", resultValue.Message);
 	}
 
 	[Fact]

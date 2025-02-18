@@ -20,13 +20,19 @@ public class UserController : Controller
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] User user)
     {
-        if (!RegistrationValidator.IsValidUserName(user.UserName))
+		if (string.IsNullOrWhiteSpace(user.UserName) || string.IsNullOrWhiteSpace(user.PasswordHash))
+			return BadRequest("Username and password are required.");
+
+		if (!RegistrationValidator.IsValidUserName(user.UserName))
             return BadRequest(new { message = "Username is required." });
 
         if (!RegistrationValidator.IsValidPassword(user.PasswordHash))
             return BadRequest("Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character.");
 
-        string hashedPassword = SecurityProvider.HashPassword(user.PasswordHash, out string salt);
+		if (await _userRepository.UserExistsAsync(user.UserName))
+			return Conflict(new ApiResponse { Message = "User already exists." });
+
+		string hashedPassword = SecurityProvider.HashPassword(user.PasswordHash, out string salt);
 
         var newUser = new User
         {
@@ -41,12 +47,12 @@ public class UserController : Controller
         try
         {
             await _userRepository.AddUserAsync(newUser);
-            return CreatedAtAction(nameof(Register), new { id = newUser.Id }, new { message = "User registered successfully." }); 
+            return CreatedAtAction(nameof(Register), new { id = newUser.Id }, new ApiResponse { Message = "User registered successfully." }); 
         }
         catch (InvalidOperationException ex)
         {
-            return Conflict(new { message = ex.Message }); 
-        }
+			return Conflict(new { message = ex.Message });
+		}
     }
 
     [HttpPost("assign-admin/{userName}")]
