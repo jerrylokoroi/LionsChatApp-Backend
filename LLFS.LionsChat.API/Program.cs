@@ -3,11 +3,13 @@ using LLFS.LionsChat.Data.Repository;
 using LLFS.LionsChat.Domain.Contracts;
 using Microsoft.EntityFrameworkCore;
 
+const string frontendPolicyName = "AllowFrontend";
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowFrontend",
+    options.AddPolicy(frontendPolicyName,
         policy =>
         {
             policy.AllowAnyOrigin()
@@ -32,7 +34,7 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-app.UseCors("AllowFrontend");
+app.UseCors(frontendPolicyName);
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
