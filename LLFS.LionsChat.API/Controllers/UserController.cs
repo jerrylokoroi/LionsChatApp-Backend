@@ -89,39 +89,6 @@ public class UserController : Controller
         if (!SecurityProvider.VerifyPassword(loginRequest.Password, existingUser.PasswordHash, existingUser.PasswordSalt))
             return BadRequest(new { message = "Invalid credentials." });
 
-        HttpContext.Session.SetString("UserName", existingUser.UserName);
-        HttpContext.Session.SetString("UserId", existingUser.Id.ToString());
-        HttpContext.Session.SetString("IsAdmin", existingUser.IsAdmin.ToString());
-
         return Ok(new { message = "Login successful.", user = new { existingUser.UserName, existingUser.IsAdmin } });
     }
-
-    [HttpGet("current-user")]
-    public IActionResult GetCurrentUser()
-    {
-        var userName = HttpContext.Session.GetString("UserName");
-        var userIdString = HttpContext.Session.GetString("UserId");
-        var isAdmin = HttpContext.Session.GetString("IsAdmin");
-
-        if (string.IsNullOrEmpty(userName) || string.IsNullOrEmpty(userIdString))
-            return Unauthorized(new { message = "User is not logged in." });
-
-        Guid userId;
-        if (!Guid.TryParse(userIdString, out userId))
-            return Unauthorized(new { message = "Invalid user ID." });
-
-        return Ok(new
-        {
-            UserName = userName,
-            UserId = userId,
-            IsAdmin = bool.Parse(isAdmin ?? "false")
-        });
-    }
-    [HttpPost("logout")]
-public IActionResult Logout()
-{
-    HttpContext.Session.Clear();
-    return Ok(new { message = "Logged out successfully." });
-}
-
 }
