@@ -55,7 +55,7 @@ public class UserControllerTests
 
 		// Assert
 		var createdAtResult = Assert.IsType<CreatedAtActionResult>(result);
-		var resultValue = createdAtResult.Value as ApiResponse;
+		var resultValue = createdAtResult.Value as ApiResponse<User>;
 
 		Assert.NotNull(resultValue);
 		Assert.Equal("User registered successfully.", resultValue.Message);
@@ -81,7 +81,7 @@ public class UserControllerTests
 
 		// Assert
 		var conflictResult = Assert.IsType<ConflictObjectResult>(result);
-		var resultValue = conflictResult.Value as ApiResponse;
+		var resultValue = conflictResult.Value as ApiResponse<User>;
 
 		Assert.NotNull(resultValue);
 		Assert.Equal("User already exists.", resultValue.Message);

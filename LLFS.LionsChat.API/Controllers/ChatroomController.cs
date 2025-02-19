@@ -1,0 +1,68 @@
+﻿using LLFS.LionsChat.Domain.Contracts;
+using LLFS.LionsChat.Domain.Models;
+using Microsoft.AspNetCore.Mvc;
+
+namespace LLFS.LionsChat.API.Controllers;
+
+[ApiController]
+[Route("api/chatrooms")]
+public class ChatroomController : ControllerBase
+{
+	private readonly IChatroomRepository _chatroomRepository;
+
+	public ChatroomController(IChatroomRepository chatroomRepository)
+	{
+		_chatroomRepository = chatroomRepository;
+	}
+
+	[HttpGet]
+	public async Task<IActionResult> GetAllChatrooms()
+	{
+		var chatrooms = await _chatroomRepository.GetAllChatroomsAsync();
+
+		if (!chatrooms.Any())
+		{
+			return NotFound(new ApiResponse<Chatroom> { Message = "No chatrooms found." });
+		}
+
+		return Ok(new { Message = "Chatrooms retrieved successfully.", Chatrooms = chatrooms });
+	}
+
+	[HttpGet("{id}")]
+	public async Task<IActionResult> GetChatroomById(Guid id)
+	{
+		var chatroom = await _chatroomRepository.GetChatroomByIdAsync(id);
+		if (chatroom == null)
+		{
+			return NotFound(new ApiResponse<Chatroom> { Message = "Chatroom not found." });
+		}
+		return Ok(new { Message = "Chatroom retrieved successfully.", Chatroom = chatroom });
+	}
+
+	[HttpPost("add-chatroom")]
+	public async Task<IActionResult> AddChatroom([FromBody] Chatroom chatroom)
+	{
+		if (string.IsNullOrWhiteSpace(chatroom.Name))
+		{
+			return BadRequest(new ApiResponse<Chatroom> { Message = "Chatroom name is required." });
+		}
+		if (await _chatroomRepository.ChatroomExistsAsync(chatroom.Name))
+		{
+			return Conflict(new ApiResponse<Chatroom> { Message = "Chatroom already exists." });
+		}
+		await _chatroomRepository.AddChatroomAsync(chatroom);
+		return CreatedAtAction(nameof(GetChatroomById), new { id = chatroom.Id }, new ApiResponse<Chatroom> { Message = "Chatroom added successfully." });
+	}
+
+	[HttpDelete("{id}")]
+	public async Task<IActionResult> DeleteChatroom(Guid id)
+	{
+		var chatroom = await _chatroomRepository.GetChatroomByIdAsync(id);
+		if (chatroom == null)
+		{
+			return NotFound(new ApiResponse<Chatroom> { Message = "Chatroom not found." });
+		}
+		await _chatroomRepository.DeleteChatroom(chatroom);
+		return Ok(new ApiResponse<Chatroom> { Message = "Chatroom deleted successfully." });
+	}
+}

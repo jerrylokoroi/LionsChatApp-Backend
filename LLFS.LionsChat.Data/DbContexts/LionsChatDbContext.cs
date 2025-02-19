@@ -1,4 +1,5 @@
-﻿using LLFS.LionsChat.Domain.Security;
+﻿using LLFS.LionsChat.Domain.Models;
+using LLFS.LionsChat.Domain.Security;
 using LLFS.LionsChat.Domain.Users;
 using LLFS.LionsChat.Domain.Validation;
 using Microsoft.EntityFrameworkCore;
@@ -7,16 +8,18 @@ namespace LLFS.LionsChat.Data.DbContexts;
 
 public class LionsChatDbContext : DbContext
 {
-	public DbSet<User> Users { get; set; }
+    public DbSet<User> Users { get; set; }
+    public DbSet<Chatroom> Chatrooms { get; set; }
 
-	public LionsChatDbContext(DbContextOptions<LionsChatDbContext> options) : base(options) { }
+    public LionsChatDbContext(DbContextOptions<LionsChatDbContext> options) : base(options) { }
 
-	protected override void OnModelCreating(ModelBuilder modelBuilder)
-	{
-		base.OnModelCreating(modelBuilder);
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
 
-		SeedUsers(modelBuilder);
-	}
+        SeedUsers(modelBuilder);
+        SeedChatrooms(modelBuilder);
+    }
 
     public static void SeedUsers(ModelBuilder modelBuilder)
     {
@@ -87,4 +90,33 @@ public class LionsChatDbContext : DbContext
         modelBuilder.Entity<User>().HasData(adminUser, normalUser);
     }
 
+    public static void SeedChatrooms(ModelBuilder modelBuilder)
+    {
+        var chatrooms = new List<Chatroom>
+    {
+        new Chatroom
+        {
+            Id = Guid.NewGuid(),
+            Name = "Digital Lions",
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        },
+        new Chatroom
+        {
+            Id = Guid.NewGuid(),
+            Name = "Futura Lions",
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        },
+        new Chatroom
+        {
+            Id = Guid.NewGuid(),
+            Name = "Loropio Gaming",
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        }
+    };
+
+        modelBuilder.Entity<Chatroom>().HasData(chatrooms);
+    }
 }

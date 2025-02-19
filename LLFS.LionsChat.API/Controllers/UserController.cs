@@ -31,7 +31,7 @@ public class UserController : Controller
             return BadRequest("Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character.");
 
 		if (await _userRepository.UserExistsAsync(user.UserName))
-			return Conflict(new ApiResponse { Message = "User already exists." });
+			return Conflict(new ApiResponse<User> { Message = "User already exists." });
 
 		string hashedPassword = SecurityProvider.HashPassword(user.PasswordHash, out string salt);
 
@@ -48,7 +48,7 @@ public class UserController : Controller
         try
         {
             await _userRepository.AddUserAsync(newUser);
-            return CreatedAtAction(nameof(Register), new { id = newUser.Id }, new ApiResponse { Message = "User registered successfully." }); 
+            return CreatedAtAction(nameof(Register), new { id = newUser.Id }, new ApiResponse<User> { Message = "User registered successfully." }); 
         }
         catch (InvalidOperationException ex)
         {

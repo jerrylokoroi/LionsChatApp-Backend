@@ -26,6 +26,7 @@ dbContextOptions => dbContextOptions.UseNpgsql(configuration)
 
 // Add services to the container.
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IChatroomRepository, ChatroomRepository>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

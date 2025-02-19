@@ -1,6 +1,6 @@
 ﻿namespace LLFS.LionsChat.API;
 
-public class ApiResponse
+public class ApiResponse<T>
 {
 	public string Message { get; set; }
 }
