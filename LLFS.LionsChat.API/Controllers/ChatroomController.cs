@@ -1,4 +1,5 @@
-﻿using LLFS.LionsChat.Domain.Contracts;
+﻿using LLFS.LionsChat.Data.Repository;
+using LLFS.LionsChat.Domain.Contracts;
 using LLFS.LionsChat.Domain.Models;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,10 +10,12 @@ namespace LLFS.LionsChat.API.Controllers;
 public class ChatroomController : ControllerBase
 {
 	private readonly IChatroomRepository _chatroomRepository;
+	private readonly IUserRepository _userRepository;
 
-	public ChatroomController(IChatroomRepository chatroomRepository)
+	public ChatroomController(IChatroomRepository chatroomRepository, IUserRepository userRepository)
 	{
 		_chatroomRepository = chatroomRepository;
+		_userRepository = userRepository;
 	}
 
 	[HttpGet]
@@ -50,6 +53,19 @@ public class ChatroomController : ControllerBase
 		{
 			return Conflict(new ApiResponse<Chatroom> { Message = "Chatroom already exists." });
 		}
+
+		if (chatroom.Members != null && chatroom.Members.Any())
+		{
+			foreach (var member in chatroom.Members)
+			{
+				var existingUser = await _userRepository.GetUserByUserNameAsync(member.UserName);
+				if (existingUser == null)
+				{
+					return BadRequest(new ApiResponse<Chatroom> { Message = $"User '{member.UserName}' does not exist." });
+				}
+			}
+		}
+
 		await _chatroomRepository.AddChatroomAsync(chatroom);
 		return CreatedAtAction(nameof(GetChatroomById), new { id = chatroom.Id }, new ApiResponse<Chatroom> { Message = "Chatroom added successfully." });
 	}

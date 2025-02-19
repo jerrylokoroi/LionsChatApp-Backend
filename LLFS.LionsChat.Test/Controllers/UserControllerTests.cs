@@ -166,7 +166,7 @@ public class UserControllerTests
 
         // Assert
         var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
-        var response = Assert.IsType<ApiResponse>(badRequestResult.Value);
+        var response = Assert.IsType<ApiResponse<User>>(badRequestResult.Value);
 
         Assert.Equal("Username must be between 3 to 40 characters.", response.Message);
     }
@@ -183,7 +183,7 @@ public class UserControllerTests
 
         // Assert
         var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
-        var response = Assert.IsType<ApiResponse>(badRequestResult.Value);
+        var response = Assert.IsType<ApiResponse<User>>(badRequestResult.Value);
 
         Assert.Equal("Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character.", response.Message);
     }
@@ -254,7 +254,7 @@ public class UserControllerTests
 
         // Assert
         var okResult = Assert.IsType<OkObjectResult>(result);
-        var actualResponse = Assert.IsType<ApiResponse>(okResult.Value);
+        var actualResponse = Assert.IsType<ApiResponse<User>>(okResult.Value);
 
         Assert.Equal("Login successful.", actualResponse.Message);
     }

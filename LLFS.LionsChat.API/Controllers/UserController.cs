@@ -22,13 +22,13 @@ public class UserController : Controller
     public async Task<IActionResult> Register([FromBody] User user)
     {
 		if (string.IsNullOrWhiteSpace(user.UserName) || string.IsNullOrWhiteSpace(user.PasswordHash))
-			return BadRequest("Username and password are required.");
+			return BadRequest(new { Message = "Username and password are required." });
 
 		if (!RegistrationValidator.IsValidUserName(user.UserName))
-            return BadRequest(new { message = "Username is required." });
+            return BadRequest(new { Message = "Username is required." });
 
         if (!RegistrationValidator.IsValidPassword(user.PasswordHash))
-            return BadRequest("Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character.");
+            return BadRequest(new { Message = "Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character." });
 
 		if (await _userRepository.UserExistsAsync(user.UserName))
 			return Conflict(new ApiResponse<User> { Message = "User already exists." });
@@ -61,10 +61,10 @@ public class UserController : Controller
 	{
 		var user = await _userRepository.GetUserByUserNameAsync(userName);
 		if (user == null)
-			return NotFound("User not found.");
+			return NotFound(new { Message = "User not found." });
 
 		if (user.IsAdmin)
-			return BadRequest("User is already an admin.");
+			return BadRequest(new { Message = "User is already an admin." });
 
 		user.IsAdmin = true;
 		user.UpdatedAt = DateTimeOffset.UtcNow;
@@ -72,7 +72,7 @@ public class UserController : Controller
 		try
 		{
 			await _userRepository.UpdateUserAsync(user);
-			return Ok("User assigned admin role successfully.");
+			return Ok(new { message = "User assigned admin role successfully." });
 		}
 		catch (InvalidOperationException ex)
 		{
@@ -84,18 +84,18 @@ public class UserController : Controller
     public async Task<IActionResult> Login([FromBody] LoginRequest loginRequest)
     {
         if (!RegistrationValidator.IsValidUserName(loginRequest.UserName))
-            return BadRequest(new ApiResponse { Message = "Username must be between 3 to 40 characters." });
+            return BadRequest(new ApiResponse<User> { Message = "Username must be between 3 to 40 characters." });
 
         if (!RegistrationValidator.IsValidPassword(loginRequest.Password))
-            return BadRequest(new ApiResponse { Message = "Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character." });
+            return BadRequest(new ApiResponse<User> { Message = "Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character." });
 
         var existingUser = await _userRepository.GetUserByUserNameAsync(loginRequest.UserName);
         if (existingUser == null)
-            return NotFound(new ApiResponse { Message = "User not found." });
+            return NotFound(new ApiResponse<User> { Message = "User not found." });
 
         if (!SecurityProvider.VerifyPassword(loginRequest.Password, existingUser.PasswordHash, existingUser.PasswordSalt))
-            return BadRequest(new ApiResponse { Message = "Invalid credentials." });
+            return BadRequest(new ApiResponse<User> { Message = "Invalid credentials." });
 
-        return Ok(new ApiResponse { Message = "Login successful." });
+        return Ok(new ApiResponse<User> { Message = "Login successful." });
     }
 }
