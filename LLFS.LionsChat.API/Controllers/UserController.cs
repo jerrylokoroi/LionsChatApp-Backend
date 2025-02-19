@@ -22,13 +22,13 @@ public class UserController : Controller
     public async Task<IActionResult> Register([FromBody] User user)
     {
 		if (string.IsNullOrWhiteSpace(user.UserName) || string.IsNullOrWhiteSpace(user.PasswordHash))
-			return BadRequest(new { Message = "Username and password are required." });
+			return BadRequest(new ApiResponse<User> { Message = "Username and password are required." });
 
 		if (!RegistrationValidator.IsValidUserName(user.UserName))
-            return BadRequest(new { Message = "Username is required." });
+            return BadRequest(new ApiResponse<User> { Message = "Username is required." });
 
         if (!RegistrationValidator.IsValidPassword(user.PasswordHash))
-            return BadRequest(new { Message = "Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character." });
+            return BadRequest(new ApiResponse<User> { Message = "Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character." });
 
 		if (await _userRepository.UserExistsAsync(user.UserName))
 			return Conflict(new ApiResponse<User> { Message = "User already exists." });
@@ -61,10 +61,10 @@ public class UserController : Controller
 	{
 		var user = await _userRepository.GetUserByUserNameAsync(userName);
 		if (user == null)
-			return NotFound(new { Message = "User not found." });
+			return NotFound(new ApiResponse<User> { Message = "User not found." });
 
 		if (user.IsAdmin)
-			return BadRequest(new { Message = "User is already an admin." });
+			return BadRequest(new ApiResponse<User> { Message = "User is already an admin." });
 
 		user.IsAdmin = true;
 		user.UpdatedAt = DateTimeOffset.UtcNow;
@@ -72,7 +72,7 @@ public class UserController : Controller
 		try
 		{
 			await _userRepository.UpdateUserAsync(user);
-			return Ok(new { message = "User assigned admin role successfully." });
+			return Ok(new ApiResponse<User> { Message = "User assigned admin role successfully." });
 		}
 		catch (InvalidOperationException ex)
 		{

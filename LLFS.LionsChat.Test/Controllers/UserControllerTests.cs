@@ -35,7 +35,10 @@ public class UserControllerTests
 
 		// Assert
 		var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
-		Assert.Equal("Username and password are required.", badRequestResult.Value);
+		var resultValue = badRequestResult.Value as ApiResponse<User>;
+
+		Assert.NotNull(resultValue);
+		Assert.Equal("Username and password are required.", resultValue.Message);
 		_userRepositoryMock.Verify(r => r.AddUserAsync(It.IsAny<User>()), Times.Never);
 	}
 
@@ -101,7 +104,10 @@ public class UserControllerTests
 
 		// Assert
 		var notFoundResult = Assert.IsType<NotFoundObjectResult>(result);
-		Assert.Equal("User not found.", notFoundResult.Value);
+		var notFoundValue = notFoundResult.Value as ApiResponse<User>;
+
+		Assert.NotNull(notFoundValue);
+		Assert.Equal("User not found.", notFoundValue.Message);
 	}
 
 	[Fact]
@@ -119,7 +125,9 @@ public class UserControllerTests
 
 		// Assert
 		var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
-		Assert.Equal("User is already an admin.", badRequestResult.Value);
+		var resultValue = badRequestResult.Value as ApiResponse<User>;
+		Assert.NotNull(resultValue);
+		Assert.Equal("User is already an admin.", resultValue.Message);
 		_userRepositoryMock.Verify(r => r.UpdateUserAsync(It.IsAny<User>()), Times.Never);
 	}
 
@@ -148,9 +156,10 @@ public class UserControllerTests
 
 		// Assert
 		var okResult = Assert.IsType<OkObjectResult>(result);
-		Assert.Equal("User assigned admin role successfully.", okResult.Value);
+		var okValue = okResult.Value as ApiResponse<User>;
 
-		Assert.NotNull(updatedUser);
+		Assert.NotNull(okValue);
+		Assert.Equal("User assigned admin role successfully.", okValue.Message);
 		Assert.True(updatedUser.IsAdmin);
 		Assert.True(updatedUser.UpdatedAt > originalUpdatedAt);
 	}
