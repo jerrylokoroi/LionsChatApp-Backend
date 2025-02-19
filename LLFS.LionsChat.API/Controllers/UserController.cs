@@ -84,18 +84,18 @@ public class UserController : Controller
     public async Task<IActionResult> Login([FromBody] LoginRequest loginRequest)
     {
         if (!RegistrationValidator.IsValidUserName(loginRequest.UserName))
-            return BadRequest(new { message = "Username must be between 3 to 40 characters." });
+            return BadRequest(new ApiResponse { Message = "Username must be between 3 to 40 characters." });
 
         if (!RegistrationValidator.IsValidPassword(loginRequest.Password))
-            return BadRequest(new { message = "Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character." });
+            return BadRequest(new ApiResponse { Message = "Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character." });
 
         var existingUser = await _userRepository.GetUserByUserNameAsync(loginRequest.UserName);
         if (existingUser == null)
-            return NotFound(new { message = "User not found." });
+            return NotFound(new ApiResponse { Message = "User not found." });
 
         if (!SecurityProvider.VerifyPassword(loginRequest.Password, existingUser.PasswordHash, existingUser.PasswordSalt))
-            return BadRequest(new { message = "Invalid credentials." });
+            return BadRequest(new ApiResponse { Message = "Invalid credentials." });
 
-        return Ok(new { message = "Login successful.", user = new { existingUser.UserName, existingUser.IsAdmin } });
+        return Ok(new ApiResponse { Message = "Login successful." });
     }
 }

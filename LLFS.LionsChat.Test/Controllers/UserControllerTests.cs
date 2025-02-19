@@ -1,5 +1,7 @@
 ﻿using LLFS.LionsChat.API.Controllers;
 using LLFS.LionsChat.Domain.Contracts;
+using LLFS.LionsChat.Domain.Models;
+using LLFS.LionsChat.Domain.Security;
 using LLFS.LionsChat.Domain.Users;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -152,4 +154,108 @@ public class UserControllerTests
 		Assert.True(updatedUser.IsAdmin);
 		Assert.True(updatedUser.UpdatedAt > originalUpdatedAt);
 	}
+
+    [Fact]
+    public async Task Login_ReturnsBadRequest_WhenUserNameIsInvalid()
+    {
+        // Arrange
+        var loginRequest = new LoginRequest { UserName = "a", Password = "ValidPass123!" };
+
+        // Act
+        var result = await _userController.Login(loginRequest);
+
+        // Assert
+        var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
+        var response = Assert.IsType<ApiResponse>(badRequestResult.Value);
+
+        Assert.Equal("Username must be between 3 to 40 characters.", response.Message);
+    }
+
+
+    [Fact]
+    public async Task Login_ReturnsBadRequest_WhenPasswordIsInvalid()
+    {
+        // Arrange
+        var loginRequest = new LoginRequest { UserName = "ValidUser", Password = "Short" };
+
+        // Act
+        var result = await _userController.Login(loginRequest);
+
+        // Assert
+        var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
+        var response = Assert.IsType<ApiResponse>(badRequestResult.Value);
+
+        Assert.Equal("Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character.", response.Message);
+    }
+
+
+    [Fact]
+    public async Task Login_ReturnsNotFound_WhenUserDoesNotExist()
+    {
+        //Arrange
+        var loginRequest = new LoginRequest { UserName = "NonExistentUser", Password = "ValidPass123!" };
+
+        _userRepositoryMock.Setup(repo => repo.GetUserByUserNameAsync(loginRequest.UserName))
+                           .ReturnsAsync((User)null);
+
+        //Act
+        var result = await _userController.Login(loginRequest);
+
+        //Assert
+        Assert.IsType<NotFoundObjectResult>(result);
+    }
+
+    [Fact]
+    public async Task Login_ReturnsBadRequest_WhenPasswordIsIncorrect()
+    {
+        //Arrange
+        var loginRequest = new LoginRequest { UserName = "ValidUser", Password = "WrongPass123!" };
+        var existingUser = new User
+        {
+            UserName = "ValidUser",
+            PasswordHash = "A3F56B4E8D9C2F1A3B4C5D6E7F8A9B0C",
+            PasswordSalt = "4F2A6D3C8E9B1A0D2C4F6E7A5B9C8D0F"
+        };
+
+        _userRepositoryMock.Setup(repo => repo.GetUserByUserNameAsync(loginRequest.UserName))
+                           .ReturnsAsync(existingUser);
+
+        bool isPasswordValid = SecurityProvider.VerifyPassword(
+        loginRequest.Password, existingUser.PasswordHash, existingUser.PasswordSalt);
+
+        //Act
+        var result = await _userController.Login(loginRequest);
+
+        //Assert
+        Assert.IsType<BadRequestObjectResult>(result);
+    }
+
+    [Fact]
+    public async Task Login_ReturnsOk_WhenLoginIsSuccessful()
+    {
+        // Arrange
+        var loginRequest = new LoginRequest { UserName = "ValidUser", Password = "ValidPass123!" };
+
+        string passwordHash = SecurityProvider.HashPassword("ValidPass123!", out string passwordSalt);
+
+        var existingUser = new User
+        {
+            UserName = "ValidUser",
+            IsAdmin = true,
+            PasswordHash = passwordHash,
+            PasswordSalt = passwordSalt
+        };
+
+        _userRepositoryMock.Setup(repo => repo.GetUserByUserNameAsync(loginRequest.UserName))
+                           .ReturnsAsync(existingUser);
+
+        // Act
+        var result = await _userController.Login(loginRequest);
+
+        // Assert
+        var okResult = Assert.IsType<OkObjectResult>(result);
+        var actualResponse = Assert.IsType<ApiResponse>(okResult.Value);
+
+        Assert.Equal("Login successful.", actualResponse.Message);
+    }
 }
