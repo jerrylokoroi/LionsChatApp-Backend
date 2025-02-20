@@ -4,7 +4,6 @@ using LLFS.LionsChat.Domain.Models;
 using LLFS.LionsChat.Domain.Users;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
-using Xunit;
 
 namespace LLFS.LionsChat.API.Tests.Controllers;
 
@@ -43,8 +42,8 @@ public class ChatroomControllerTests
 		// Arrange
 		var chatrooms = new List<Chatroom>
 		{
-			new Chatroom { Name = "Chatroom1" },
-			new Chatroom { Name = "Chatroom2" }
+			new Chatroom { Name = "DL" },
+			new Chatroom { Name = "LL" }
 		};
 		_chatroomRepositoryMock.Setup(repo => repo.GetAllChatroomsAsync())
 			.ReturnsAsync(chatrooms);
@@ -81,7 +80,7 @@ public class ChatroomControllerTests
 	{
 		// Arrange
 		var chatroomId = Guid.NewGuid();
-		var chatroom = new Chatroom { Id = chatroomId, Name = "Chatroom1" };
+		var chatroom = new Chatroom { Id = chatroomId, Name = "DL" };
 		_chatroomRepositoryMock.Setup(repo => repo.GetChatroomByIdAsync(chatroomId))
 			.ReturnsAsync(chatroom);
 
@@ -114,7 +113,7 @@ public class ChatroomControllerTests
 	public async Task AddChatroom_ReturnsConflict_WhenChatroomAlreadyExists()
 	{
 		// Arrange
-		var chatroom = new Chatroom { Name = "ExistingChatroom" };
+		var chatroom = new Chatroom { Name = "Futura" };
 		_chatroomRepositoryMock.Setup(repo => repo.ChatroomExistsAsync(chatroom.Name))
 			.ReturnsAsync(true);
 
@@ -133,13 +132,13 @@ public class ChatroomControllerTests
 		// Arrange
 		var chatroom = new Chatroom
 		{
-			Name = "NewChatroom",
+			Name = "FutuLions",
 			Members = new List<User>
 			{
-				new User { UserName = "NonExistentUser" }
+				new User { UserName = "Kabiru" }
 			}
 		};
-		_userRepositoryMock.Setup(repo => repo.GetUserByUserNameAsync("NonExistentUser"))
+		_userRepositoryMock.Setup(repo => repo.GetUserByUserNameAsync("Kabiru"))
 			.ReturnsAsync((User)null);
 
 		// Act
@@ -148,14 +147,14 @@ public class ChatroomControllerTests
 		// Assert
 		var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
 		var response = Assert.IsType<ApiResponse<Chatroom>>(badRequestResult.Value);
-		Assert.Equal("User 'NonExistentUser' does not exist.", response.Message);
+		Assert.Equal("User 'Kabiru' does not exist.", response.Message);
 	}
 
 	[Fact]
 	public async Task AddChatroom_ReturnsCreated_WhenChatroomIsAddedSuccessfully()
 	{
 		// Arrange
-		var chatroom = new Chatroom { Name = "NewChatroom" };
+		var chatroom = new Chatroom { Name = "BlockC" };
 		_chatroomRepositoryMock.Setup(repo => repo.ChatroomExistsAsync(chatroom.Name))
 			.ReturnsAsync(false);
 
@@ -190,7 +189,7 @@ public class ChatroomControllerTests
 	{
 		// Arrange
 		var chatroomId = Guid.NewGuid();
-		var chatroom = new Chatroom { Id = chatroomId, Name = "ChatroomToDelete" };
+		var chatroom = new Chatroom { Id = chatroomId, Name = "DL" };
 		_chatroomRepositoryMock.Setup(repo => repo.GetChatroomByIdAsync(chatroomId))
 			.ReturnsAsync(chatroom);
 
