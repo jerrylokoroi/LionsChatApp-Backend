@@ -5,7 +5,6 @@ using LLFS.LionsChat.Domain.Security;
 using LLFS.LionsChat.Domain.Users;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
-using Xunit;
 
 namespace LLFS.LionsChat.API.Tests.Controllers;
 

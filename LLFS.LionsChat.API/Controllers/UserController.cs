@@ -48,7 +48,7 @@ public class UserController : Controller
         try
         {
             await _userRepository.AddUserAsync(newUser);
-            return CreatedAtAction(nameof(Register), new { id = newUser.Id }, new ApiResponse<User> { Message = "User registered successfully." }); 
+            return CreatedAtAction(nameof(Register), new { id = newUser.Id }, new ApiResponse<User> { Message = "User registered successfully.", Data = newUser }); 
         }
         catch (InvalidOperationException ex)
         {
@@ -72,7 +72,7 @@ public class UserController : Controller
 		try
 		{
 			await _userRepository.UpdateUserAsync(user);
-			return Ok(new ApiResponse<User> { Message = "User assigned admin role successfully." });
+			return Ok(new ApiResponse<User> { Message = "User assigned admin role successfully.", Data = user });
 		}
 		catch (InvalidOperationException ex)
 		{
@@ -96,6 +96,6 @@ public class UserController : Controller
         if (!SecurityProvider.VerifyPassword(loginRequest.Password, existingUser.PasswordHash, existingUser.PasswordSalt))
             return BadRequest(new ApiResponse<User> { Message = "Invalid credentials." });
 
-        return Ok(new ApiResponse<User> { Message = "Login successful." });
+        return Ok(new ApiResponse<User> { Message = "Login successful.", Data = existingUser });
     }
 }

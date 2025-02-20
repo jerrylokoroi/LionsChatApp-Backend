@@ -28,7 +28,7 @@ public class ChatroomController : ControllerBase
 			return NotFound(new ApiResponse<Chatroom> { Message = "No chatrooms found." });
 		}
 
-		return Ok(new { Message = "Chatrooms retrieved successfully.", Chatrooms = chatrooms });
+		return Ok(new ApiResponse<List<Chatroom>> { Message = "Chatrooms retrieved successfully.", Data = chatrooms });
 	}
 
 	[HttpGet("{id}")]
@@ -39,7 +39,7 @@ public class ChatroomController : ControllerBase
 		{
 			return NotFound(new ApiResponse<Chatroom> { Message = "Chatroom not found." });
 		}
-		return Ok(new { Message = "Chatroom retrieved successfully.", Chatroom = chatroom });
+		return Ok(new ApiResponse<Chatroom> { Message = "Chatroom retrieved successfully.", Data = chatroom });
 	}
 
 	[HttpPost("add-chatroom")]
@@ -67,7 +67,8 @@ public class ChatroomController : ControllerBase
 		}
 
 		await _chatroomRepository.AddChatroomAsync(chatroom);
-		return CreatedAtAction(nameof(GetChatroomById), new { id = chatroom.Id }, new ApiResponse<Chatroom> { Message = "Chatroom added successfully." });
+		return CreatedAtAction(nameof(GetChatroomById), new { id = chatroom.Id }, 
+			new ApiResponse<Chatroom> { Message = "Chatroom added successfully.", Data = chatroom });
 	}
 
 	[HttpDelete("{id}")]
