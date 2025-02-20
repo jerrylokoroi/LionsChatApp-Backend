@@ -10,12 +10,19 @@ public class LionsChatDbContext : DbContext
 {
     public DbSet<User> Users { get; set; }
     public DbSet<Chatroom> Chatrooms { get; set; }
+    public DbSet<Message> Messages { get; set; }
 
     public LionsChatDbContext(DbContextOptions<LionsChatDbContext> options) : base(options) { }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<Message>()
+            .HasOne(m => m.Chatroom)
+            .WithMany(c => c.Messages)
+            .HasForeignKey(m => m.ChatroomId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         SeedUsers(modelBuilder);
         SeedChatrooms(modelBuilder);
