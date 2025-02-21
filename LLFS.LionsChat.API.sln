@@ -11,6 +11,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LLFS.LionsChat.Domain", "LL
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LLFS.LionsChat.Test", "LLFS.LionsChat.Test\LLFS.LionsChat.Test.csproj", "{16FC79D2-C66A-459B-8F49-3C1560621D68}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LLFS.LionsChat.Service", "LLFS.LionsChat.Service\LLFS.LionsChat.Service.csproj", "{56A88822-7400-4ACD-BFB5-28668C232AF8}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -33,6 +35,10 @@ Global
 		{16FC79D2-C66A-459B-8F49-3C1560621D68}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{16FC79D2-C66A-459B-8F49-3C1560621D68}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{16FC79D2-C66A-459B-8F49-3C1560621D68}.Release|Any CPU.Build.0 = Release|Any CPU
+		{56A88822-7400-4ACD-BFB5-28668C232AF8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{56A88822-7400-4ACD-BFB5-28668C232AF8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{56A88822-7400-4ACD-BFB5-28668C232AF8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{56A88822-7400-4ACD-BFB5-28668C232AF8}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

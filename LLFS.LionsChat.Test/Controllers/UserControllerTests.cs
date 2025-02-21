@@ -11,12 +11,14 @@ namespace LLFS.LionsChat.API.Tests.Controllers;
 public class UserControllerTests
 {
 	private readonly Mock<IUserRepository> _userRepositoryMock;
+	private readonly Mock<ITokenService> _tokenServiceMock;
 	private readonly UserController _userController;
 
 	public UserControllerTests()
 	{
 		_userRepositoryMock = new Mock<IUserRepository>();
-		_userController = new UserController(_userRepositoryMock.Object);
+		_tokenServiceMock = new Mock<ITokenService>();
+		_userController = new UserController(_userRepositoryMock.Object, _tokenServiceMock.Object);
 	}
 
 	[Theory]
@@ -238,32 +240,38 @@ public class UserControllerTests
         Assert.IsType<BadRequestObjectResult>(result);
     }
 
-    [Fact]
-    public async Task Login_ReturnsOk_WhenLoginIsSuccessful()
-    {
-        // Arrange
-        var loginRequest = new LoginRequest { UserName = "ValidUser", Password = "ValidPass123!" };
+	[Fact]
+	public async Task Login_ReturnsOk_WhenLoginIsSuccessful()
+	{
+		// Arrange
+		var loginRequest = new LoginRequest { UserName = "ValidUser", Password = "ValidPass123!" };
 
-        string passwordHash = SecurityProvider.HashPassword("ValidPass123!", out string passwordSalt);
+		string passwordHash = SecurityProvider.HashPassword("ValidPass123!", out string passwordSalt);
 
-        var existingUser = new User
-        {
-            UserName = "ValidUser",
-            IsAdmin = true,
-            PasswordHash = passwordHash,
-            PasswordSalt = passwordSalt
-        };
+		var existingUser = new User
+		{
+			UserName = "ValidUser",
+			IsAdmin = true,
+			PasswordHash = passwordHash,
+			PasswordSalt = passwordSalt
+		};
 
-        _userRepositoryMock.Setup(repo => repo.GetUserByUserNameAsync(loginRequest.UserName))
-                           .ReturnsAsync(existingUser);
+		_userRepositoryMock.Setup(repo => repo.GetUserByUserNameAsync(loginRequest.UserName))
+						   .ReturnsAsync(existingUser);
 
-        // Act
-        var result = await _userController.Login(loginRequest);
+		_tokenServiceMock.Setup(tokenService => tokenService.GenerateToken(existingUser))
+						 .Returns("mocked-jwt-token");
 
-        // Assert
-        var okResult = Assert.IsType<OkObjectResult>(result);
-        var actualResponse = Assert.IsType<ApiResponse<User>>(okResult.Value);
+		// Act
+		var result = await _userController.Login(loginRequest);
 
-        Assert.Equal("Login successful.", actualResponse.Message);
-    }
+		// Assert
+		var okResult = Assert.IsType<OkObjectResult>(result);
+		var actualResponse = Assert.IsType<ApiResponse<LoginResponse>>(okResult.Value);
+
+		Assert.Equal("Login successful.", actualResponse.Message);
+		Assert.NotNull(actualResponse.Data);
+		Assert.Equal("mocked-jwt-token", actualResponse.Data.Token);
+		Assert.Equal(existingUser.UserName, actualResponse.Data.User.UserName);
+	}
 }

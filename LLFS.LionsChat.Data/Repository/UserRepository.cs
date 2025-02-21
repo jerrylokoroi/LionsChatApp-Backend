@@ -40,4 +40,9 @@ public class UserRepository : IUserRepository
 		_context.Users.Update(user);
 		await _context.SaveChangesAsync();
 	}
+
+	public async Task<User?> GetUserByIdAsync(Guid userGuid)
+	{
+		return await _context.Users.FindAsync(userGuid);
+	}
 }

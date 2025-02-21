@@ -2,8 +2,10 @@
 using LLFS.LionsChat.Domain.Contracts;
 using LLFS.LionsChat.Domain.Models;
 using LLFS.LionsChat.Domain.Users;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
+using System.Security.Claims;
 
 namespace LLFS.LionsChat.API.Tests.Controllers;
 
@@ -53,7 +55,7 @@ public class ChatroomControllerTests
 
 		// Assert
 		var okResult = Assert.IsType<OkObjectResult>(result);
-		var response = Assert.IsType<ApiResponse<List<Chatroom>>>(okResult.Value); 
+		var response = Assert.IsType<ApiResponse<List<Chatroom>>>(okResult.Value);
 		Assert.NotNull(response.Data);
 		Assert.Equal("Chatrooms retrieved successfully.", response.Message);
 	}
@@ -100,6 +102,23 @@ public class ChatroomControllerTests
 		// Arrange
 		var chatroom = new Chatroom { Name = "" };
 
+		var userId = Guid.NewGuid();
+		var userClaims = new List<Claim>
+			{
+				new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+				new Claim("IsAdmin", "true")
+			};
+		var identity = new ClaimsIdentity(userClaims, "TestAuthType");
+		var claimsPrincipal = new ClaimsPrincipal(identity);
+
+		_chatroomController.ControllerContext = new ControllerContext
+		{
+			HttpContext = new DefaultHttpContext { User = claimsPrincipal }
+		};
+
+		_userRepositoryMock.Setup(repo => repo.GetUserByIdAsync(userId))
+			.ReturnsAsync(new User { Id = userId, IsAdmin = true });
+
 		// Act
 		var result = await _chatroomController.AddChatroom(chatroom);
 
@@ -114,8 +133,26 @@ public class ChatroomControllerTests
 	{
 		// Arrange
 		var chatroom = new Chatroom { Name = "Futura" };
+
+		var userId = Guid.NewGuid();
+		var userClaims = new List<Claim>
+	{
+		new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+		new Claim("IsAdmin", "true")
+	};
+		var identity = new ClaimsIdentity(userClaims, "TestAuthType");
+		var claimsPrincipal = new ClaimsPrincipal(identity);
+
+		_chatroomController.ControllerContext = new ControllerContext
+		{
+			HttpContext = new DefaultHttpContext { User = claimsPrincipal }
+		};
+
+		_userRepositoryMock.Setup(repo => repo.GetUserByIdAsync(userId))
+			.ReturnsAsync(new User { Id = userId, IsAdmin = true });
+
 		_chatroomRepositoryMock.Setup(repo => repo.ChatroomExistsAsync(chatroom.Name))
-			.ReturnsAsync(true);
+			.ReturnsAsync(true); 
 
 		// Act
 		var result = await _chatroomController.AddChatroom(chatroom);
@@ -126,6 +163,7 @@ public class ChatroomControllerTests
 		Assert.Equal("Chatroom already exists.", response.Message);
 	}
 
+
 	[Fact]
 	public async Task AddChatroom_ReturnsBadRequest_WhenMemberDoesNotExist()
 	{
@@ -134,10 +172,28 @@ public class ChatroomControllerTests
 		{
 			Name = "FutuLions",
 			Members = new List<User>
-			{
-				new User { UserName = "Kabiru" }
-			}
+		{
+			new User { UserName = "Kabiru" }
+		}
 		};
+
+		var userId = Guid.NewGuid();
+		var userClaims = new List<Claim>
+	{
+		new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+		new Claim("IsAdmin", "true")
+	};
+		var identity = new ClaimsIdentity(userClaims, "TestAuthType");
+		var claimsPrincipal = new ClaimsPrincipal(identity);
+
+		_chatroomController.ControllerContext = new ControllerContext
+		{
+			HttpContext = new DefaultHttpContext { User = claimsPrincipal }
+		};
+
+		_userRepositoryMock.Setup(repo => repo.GetUserByIdAsync(userId))
+			.ReturnsAsync(new User { Id = userId, IsAdmin = true });
+
 		_userRepositoryMock.Setup(repo => repo.GetUserByUserNameAsync("Kabiru"))
 			.ReturnsAsync((User)null);
 
@@ -150,11 +206,60 @@ public class ChatroomControllerTests
 		Assert.Equal("User 'Kabiru' does not exist.", response.Message);
 	}
 
+
 	[Fact]
-	public async Task AddChatroom_ReturnsCreated_WhenChatroomIsAddedSuccessfully()
+	public async Task AddChatroom_ReturnsForbidden_WhenUserIsNotAdmin()
 	{
 		// Arrange
 		var chatroom = new Chatroom { Name = "BlockC" };
+		var userId = Guid.NewGuid();
+		var userClaims = new List<Claim>
+		{
+			new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+			new Claim("IsAdmin", "false")
+		};
+		var identity = new ClaimsIdentity(userClaims, "TestAuthType");
+		var claimsPrincipal = new ClaimsPrincipal(identity);
+
+		_chatroomController.ControllerContext = new ControllerContext
+		{
+			HttpContext = new DefaultHttpContext { User = claimsPrincipal }
+		};
+
+		_userRepositoryMock.Setup(repo => repo.GetUserByIdAsync(userId))
+			.ReturnsAsync(new User { Id = userId, IsAdmin = false });
+
+		// Act
+		var result = await _chatroomController.AddChatroom(chatroom);
+
+		// Assert
+		var forbiddenResult = Assert.IsType<ObjectResult>(result);
+		Assert.Equal(StatusCodes.Status403Forbidden, forbiddenResult.StatusCode);
+		var response = Assert.IsType<ApiResponse<Chatroom>>(forbiddenResult.Value);
+		Assert.Equal("Only administrators can create chatrooms.", response.Message);
+	}
+
+	[Fact]
+	public async Task AddChatroom_ReturnsCreated_WhenUserIsAdmin()
+	{
+		// Arrange
+		var chatroom = new Chatroom { Name = "BlockC" };
+		var userId = Guid.NewGuid();
+		var userClaims = new List<Claim>
+		{
+			new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+			new Claim("IsAdmin", "true")
+		};
+		var identity = new ClaimsIdentity(userClaims, "TestAuthType");
+		var claimsPrincipal = new ClaimsPrincipal(identity);
+
+		_chatroomController.ControllerContext = new ControllerContext
+		{
+			HttpContext = new DefaultHttpContext { User = claimsPrincipal }
+		};
+
+		_userRepositoryMock.Setup(repo => repo.GetUserByIdAsync(userId))
+			.ReturnsAsync(new User { Id = userId, IsAdmin = true });
 		_chatroomRepositoryMock.Setup(repo => repo.ChatroomExistsAsync(chatroom.Name))
 			.ReturnsAsync(false);
 
@@ -172,6 +277,24 @@ public class ChatroomControllerTests
 	{
 		// Arrange
 		var chatroomId = Guid.NewGuid();
+		var userId = Guid.NewGuid();
+		var userClaims = new List<Claim>
+		{
+			new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+			new Claim("IsAdmin", "true")
+		};
+		var identity = new ClaimsIdentity(userClaims, "TestAuthType");
+		var claimsPrincipal = new ClaimsPrincipal(identity);
+
+		_chatroomController.ControllerContext = new ControllerContext
+		{
+			HttpContext = new DefaultHttpContext { User = claimsPrincipal }
+		};
+
+		var adminUser = new User { Id = userId, IsAdmin = true };
+		_userRepositoryMock.Setup(repo => repo.GetUserByIdAsync(userId))
+			.ReturnsAsync(adminUser);
+
 		_chatroomRepositoryMock.Setup(repo => repo.GetChatroomByIdAsync(chatroomId))
 			.ReturnsAsync((Chatroom)null);
 
@@ -185,13 +308,62 @@ public class ChatroomControllerTests
 	}
 
 	[Fact]
+	public async Task DeleteChatroom_ReturnsForbidden_WhenUserIsNotAdmin()
+	{
+		// Arrange
+		var chatroomId = Guid.NewGuid();
+		var userId = Guid.NewGuid();
+		var userClaims = new List<Claim>
+		{
+			new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+			new Claim("IsAdmin", "false")
+		};
+		var identity = new ClaimsIdentity(userClaims, "TestAuthType");
+		var claimsPrincipal = new ClaimsPrincipal(identity);
+
+		_chatroomController.ControllerContext = new ControllerContext
+		{
+			HttpContext = new DefaultHttpContext { User = claimsPrincipal }
+		};
+
+		_userRepositoryMock.Setup(repo => repo.GetUserByIdAsync(userId))
+			.ReturnsAsync(new User { Id = userId, IsAdmin = false });
+
+		// Act
+		var result = await _chatroomController.DeleteChatroom(chatroomId);
+
+		// Assert
+		var forbiddenResult = Assert.IsType<ObjectResult>(result);
+		Assert.Equal(StatusCodes.Status403Forbidden, forbiddenResult.StatusCode);
+		var response = Assert.IsType<ApiResponse<Chatroom>>(forbiddenResult.Value);
+		Assert.Equal("Only administrators can delete chatrooms.", response.Message);
+	}
+
+	[Fact]
 	public async Task DeleteChatroom_ReturnsOk_WhenChatroomIsDeletedSuccessfully()
 	{
 		// Arrange
 		var chatroomId = Guid.NewGuid();
+		var userId = Guid.NewGuid();
+		var userClaims = new List<Claim>
+		{
+			new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+			new Claim("IsAdmin", "true")
+		};
+		var identity = new ClaimsIdentity(userClaims, "TestAuthType");
+		var claimsPrincipal = new ClaimsPrincipal(identity);
+
+		_chatroomController.ControllerContext = new ControllerContext
+		{
+			HttpContext = new DefaultHttpContext { User = claimsPrincipal }
+		};
+
 		var chatroom = new Chatroom { Id = chatroomId, Name = "DL" };
 		_chatroomRepositoryMock.Setup(repo => repo.GetChatroomByIdAsync(chatroomId))
 			.ReturnsAsync(chatroom);
+
+		_userRepositoryMock.Setup(repo => repo.GetUserByIdAsync(userId))
+			.ReturnsAsync(new User { Id = userId, IsAdmin = true });
 
 		// Act
 		var result = await _chatroomController.DeleteChatroom(chatroomId);

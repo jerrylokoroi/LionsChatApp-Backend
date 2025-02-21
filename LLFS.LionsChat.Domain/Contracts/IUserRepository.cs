@@ -9,5 +9,6 @@ namespace LLFS.LionsChat.Domain.Contracts
         Task AddUserAsync(User user);
         Task<bool> UserExistsAsync(string userName);
 		Task UpdateUserAsync(User user);
+        Task<User?> GetUserByIdAsync(Guid userGuid);
 	}
 }

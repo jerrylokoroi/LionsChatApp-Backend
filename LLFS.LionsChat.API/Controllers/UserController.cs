@@ -3,6 +3,7 @@ using LLFS.LionsChat.Domain.Models;
 using LLFS.LionsChat.Domain.Security;
 using LLFS.LionsChat.Domain.Users;
 using LLFS.LionsChat.Domain.Validation;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LLFS.LionsChat.API.Controllers;
@@ -12,13 +13,15 @@ namespace LLFS.LionsChat.API.Controllers;
 public class UserController : Controller
 {
     private IUserRepository _userRepository;
+	private readonly ITokenService _tokenService;
 
-    public UserController(IUserRepository userRepository)
-    {
-        _userRepository = userRepository;
-    }
+	public UserController(IUserRepository userRepository, ITokenService tokenService)
+	{
+		_userRepository = userRepository;
+		_tokenService = tokenService;
+	}
 
-    [HttpPost("register")]
+	[HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] User user)
     {
 		if (string.IsNullOrWhiteSpace(user.UserName) || string.IsNullOrWhiteSpace(user.PasswordHash))
@@ -96,6 +99,16 @@ public class UserController : Controller
         if (!SecurityProvider.VerifyPassword(loginRequest.Password, existingUser.PasswordHash, existingUser.PasswordSalt))
             return BadRequest(new ApiResponse<User> { Message = "Invalid credentials." });
 
-        return Ok(new ApiResponse<User> { Message = "Login successful.", Data = existingUser });
+		var token = _tokenService.GenerateToken(existingUser);
+
+		return Ok(new ApiResponse<LoginResponse>
+		{
+			Message = "Login successful.",
+			Data = new LoginResponse
+			{
+				Token = token,
+				User = existingUser
+			}
+		});
     }
 }
