@@ -100,8 +100,12 @@ public class UserController : Controller
             return BadRequest(new ApiResponse<User> { Message = "Invalid credentials." });
 
 		var token = _tokenService.GenerateToken(existingUser);
+        if (string.IsNullOrEmpty(token))
+        {
+            return StatusCode(500, new ApiResponse<User> { Message = "Token generation failed." });
+        }
 
-		return Ok(new ApiResponse<LoginResponse>
+        return Ok(new ApiResponse<LoginResponse>
 		{
 			Message = "Login successful.",
 			Data = new LoginResponse

@@ -1,6 +1,7 @@
 ﻿using LLFS.LionsChat.Domain.Contracts;
 using LLFS.LionsChat.Domain.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
@@ -21,7 +22,7 @@ public class ChatroomController : ControllerBase
 	}
 
 	[HttpGet]
-	public async Task<IActionResult> GetAllChatrooms()
+    public async Task<IActionResult> GetAllChatrooms()
 	{
 		var chatrooms = await _chatroomRepository.GetAllChatroomsAsync();
 
