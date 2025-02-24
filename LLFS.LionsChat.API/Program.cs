@@ -2,6 +2,7 @@ using LLFS.LionsChat.API.Services;
 using LLFS.LionsChat.Data.DbContexts;
 using LLFS.LionsChat.Data.Repository;
 using LLFS.LionsChat.Domain.Contracts;
+using LLFS.LionsChat.Domain.Hubs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
@@ -70,5 +71,9 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllers();
+
+app.MapHub<LionsChatHub>("/chatHub");
+
 app.Run();
