@@ -111,7 +111,8 @@ public class UserController : Controller
 			Data = new LoginResponse
 			{
 				Token = token,
-				User = existingUser
+				User = existingUser,
+				IsAdmin = existingUser.IsAdmin
 			}
 		});
     }
