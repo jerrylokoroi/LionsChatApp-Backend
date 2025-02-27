@@ -18,13 +18,16 @@ public class LionsChatDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.Entity<Message>()
-            .HasOne(m => m.Chatroom)
-            .WithMany(c => c.Messages)
-            .HasForeignKey(m => m.ChatroomId)
+        modelBuilder.Entity<Chatroom>()
+            .HasMany(m => m.Messages)
+			.WithOne(c => c.Chatroom)
+			.HasForeignKey(f => f.ChatroomId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        SeedUsers(modelBuilder);
+		modelBuilder.Entity<Message>()
+			.HasKey(m => m.Id);
+
+		SeedUsers(modelBuilder);
         SeedChatrooms(modelBuilder);
     }
 

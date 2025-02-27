@@ -1,7 +1,10 @@
-﻿using LLFS.LionsChat.Domain.Contracts;
+﻿using LLFS.LionsChat.API.Hubs;
+using LLFS.LionsChat.API.Response;
+using LLFS.LionsChat.Domain.Contracts;
 using LLFS.LionsChat.Domain.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using System.Security.Claims;
 
 namespace LLFS.LionsChat.API.Controllers;
@@ -13,11 +16,15 @@ public class ChatroomController : ControllerBase
 {
 	private readonly IChatroomRepository _chatroomRepository;
 	private readonly IUserRepository _userRepository;
+	private readonly IMessageRepository _messageRepository;
+	private readonly IHubContext<LionsChatHub> _hubContext;
 
-	public ChatroomController(IChatroomRepository chatroomRepository, IUserRepository userRepository)
+	public ChatroomController(IChatroomRepository chatroomRepository, IUserRepository userRepository, IMessageRepository messageRepository, IHubContext<LionsChatHub> hubContext)
 	{
-		_chatroomRepository = chatroomRepository;
-		_userRepository = userRepository;
+		_chatroomRepository = chatroomRepository ?? throw new ArgumentNullException(nameof(chatroomRepository));
+		_userRepository = userRepository ?? throw new ArgumentNullException(nameof(userRepository));
+		_messageRepository = messageRepository ?? throw new ArgumentNullException(nameof(messageRepository));
+		_hubContext = hubContext ?? throw new ArgumentNullException(nameof(hubContext));
 	}
 
 	[HttpGet]
@@ -113,5 +120,41 @@ public class ChatroomController : ControllerBase
 
 		await _chatroomRepository.DeleteChatroom(chatroom);
 		return Ok(new ApiResponse<Chatroom> { Message = "Chatroom deleted successfully." });
+	}
+
+	[HttpGet("{id}/messages")]
+	public async Task<IActionResult> GetMessagesByChatroomId(Guid id)
+	{
+		var messages = await _messageRepository.GetMessagesByChatroomIdAsync(id);
+		if (messages == null || !messages.Any())
+		{
+			return Ok(new ApiResponse<List<Message>> { Message = "No messages found.", Data = new List<Message>() });
+		}
+		return Ok(new ApiResponse<List<Message>> { Message = "Messages retrieved successfully.", Data = messages });
+	}
+
+	[HttpPost("{id}/messages")]
+	public async Task<IActionResult> AddMessageToChatroom(Guid id, [FromBody] MessageResponse messageResponse)
+	{
+		try
+		{
+			var messageEntity = new Message
+			{
+				Id = Guid.NewGuid(),
+				ChatroomId = id,
+				Content = messageResponse.Text,
+				CreatedById = messageResponse.UserId,
+				CreatedAt = DateTimeOffset.UtcNow
+			};
+
+			await _messageRepository.AddMessageAsync(messageEntity);
+			await _hubContext.Clients.Group(id.ToString()).SendAsync("ReceiveMessage", messageResponse.UserId.ToString(), messageResponse.Text);
+
+			return Ok(new ApiResponse<Message> { Message = "Message added successfully.", Data = messageEntity });
+		}
+		catch (Exception ex)
+		{
+			return StatusCode(500, new ApiResponse<string> { Message = "Internal server error", Data = ex.Message });
+		}
 	}
 }

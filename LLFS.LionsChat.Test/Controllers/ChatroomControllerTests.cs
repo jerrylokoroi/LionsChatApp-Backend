@@ -1,9 +1,12 @@
 ﻿using LLFS.LionsChat.API.Controllers;
+using LLFS.LionsChat.API.Hubs;
+using LLFS.LionsChat.API.Response;
 using LLFS.LionsChat.Domain.Contracts;
 using LLFS.LionsChat.Domain.Models;
 using LLFS.LionsChat.Domain.Users;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Moq;
 using System.Security.Claims;
 
@@ -13,13 +16,17 @@ public class ChatroomControllerTests
 {
 	private readonly Mock<IChatroomRepository> _chatroomRepositoryMock;
 	private readonly Mock<IUserRepository> _userRepositoryMock;
+	private readonly Mock<IMessageRepository> _messageRepositoryMock;
+	private readonly Mock<IHubContext<LionsChatHub>> _hubContextMock;
 	private readonly ChatroomController _chatroomController;
 
 	public ChatroomControllerTests()
 	{
 		_chatroomRepositoryMock = new Mock<IChatroomRepository>();
 		_userRepositoryMock = new Mock<IUserRepository>();
-		_chatroomController = new ChatroomController(_chatroomRepositoryMock.Object, _userRepositoryMock.Object);
+		_messageRepositoryMock = new Mock<IMessageRepository>();
+		_hubContextMock = new Mock<IHubContext<LionsChatHub>>();
+		_chatroomController = new ChatroomController(_chatroomRepositoryMock.Object, _userRepositoryMock.Object, _messageRepositoryMock.Object, _hubContextMock.Object);
 	}
 
 	[Fact]

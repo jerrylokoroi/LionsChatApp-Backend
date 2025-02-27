@@ -1,6 +1,6 @@
 ﻿using LLFS.LionsChat.Domain.Users;
 
-namespace LLFS.LionsChat.API;
+namespace LLFS.LionsChat.API.Response;
 
 public class LoginResponse
 {

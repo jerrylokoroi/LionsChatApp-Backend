@@ -1,4 +1,5 @@
-﻿using LLFS.LionsChat.Domain.Contracts;
+﻿using LLFS.LionsChat.API.Response;
+using LLFS.LionsChat.Domain.Contracts;
 using LLFS.LionsChat.Domain.Models;
 using LLFS.LionsChat.Domain.Security;
 using LLFS.LionsChat.Domain.Users;

@@ -1,8 +1,8 @@
+using LLFS.LionsChat.API.Hubs;
 using LLFS.LionsChat.API.Services;
 using LLFS.LionsChat.Data.DbContexts;
 using LLFS.LionsChat.Data.Repository;
 using LLFS.LionsChat.Domain.Contracts;
-using LLFS.LionsChat.Domain.Hubs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
@@ -32,6 +32,7 @@ dbContextOptions => dbContextOptions.UseNpgsql(configuration)
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IChatroomRepository, ChatroomRepository>();
 builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddScoped<IMessageRepository, MessageRepository>();
 
 builder.Services.AddAuthentication("Bearer")
 	.AddJwtBearer(options =>
@@ -56,10 +57,11 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+builder.Services.AddSignalR();
+
 var app = builder.Build();
 
 app.UseCors(frontendPolicyName);
-
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

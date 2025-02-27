@@ -1,4 +1,4 @@
-﻿namespace LLFS.LionsChat.API;
+﻿namespace LLFS.LionsChat.API.Response;
 
 public class ApiResponse<T>
 {
