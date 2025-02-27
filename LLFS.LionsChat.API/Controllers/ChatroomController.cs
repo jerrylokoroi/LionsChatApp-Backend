@@ -1,5 +1,5 @@
 ﻿using LLFS.LionsChat.API.Hubs;
-using LLFS.LionsChat.API.Response;
+using LLFS.LionsChat.Domain.Response;
 using LLFS.LionsChat.Domain.Contracts;
 using LLFS.LionsChat.Domain.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -128,9 +128,9 @@ public class ChatroomController : ControllerBase
 		var messages = await _messageRepository.GetMessagesByChatroomIdAsync(id);
 		if (messages == null || !messages.Any())
 		{
-			return Ok(new ApiResponse<List<Message>> { Message = "No messages found.", Data = new List<Message>() });
+			return Ok(new ApiResponse<List<MessageResponse>> { Message = "No messages found.", Data = [] });
 		}
-		return Ok(new ApiResponse<List<Message>> { Message = "Messages retrieved successfully.", Data = messages });
+		return Ok(new ApiResponse<List<MessageResponse>> { Message = "Messages retrieved successfully.", Data = messages });
 	}
 
 	[HttpPost("{id}/messages")]
@@ -163,7 +163,7 @@ public class ChatroomController : ControllerBase
 				CreatedAt = messageEntity.CreatedAt
 			};
 			Console.WriteLine($"Broadcasting message to group {id}: {messageResponse.UserId}: {messageResponse.Text}");
-			await _hubContext.Clients.Group(id.ToString()).SendAsync("ReceiveMessage", messageResponse.UserId.ToString(), messageResponse.Text);
+			await _hubContext.Clients.Group(id.ToString()).SendAsync("ReceiveMessage", messageResponse);
 
 			return Ok(new ApiResponse<Message> { Message = "Message added successfully.", Data = messageEntity });
 		}
