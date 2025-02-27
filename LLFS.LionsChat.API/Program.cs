@@ -4,6 +4,7 @@ using LLFS.LionsChat.Data.DbContexts;
 using LLFS.LionsChat.Data.Repository;
 using LLFS.LionsChat.Domain.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
@@ -13,13 +14,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy(frontendPolicyName,
-        policy =>
-        {
-            policy.AllowAnyOrigin()
-                  .AllowAnyHeader()
-                  .AllowAnyMethod();
-        });
+	options.AddPolicy(frontendPolicyName, policy =>
+	{
+		policy.WithOrigins("http://127.0.0.1:5500", "http://localhost:5500")
+			  .AllowAnyHeader()
+			  .AllowAnyMethod()
+			  .AllowCredentials();
+	});
 });
 
 var configuration = builder.Configuration["ConnectionStrings:LionsChatDbConnectionString"];

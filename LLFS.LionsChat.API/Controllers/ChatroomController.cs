@@ -134,26 +134,42 @@ public class ChatroomController : ControllerBase
 	}
 
 	[HttpPost("{id}/messages")]
-	public async Task<IActionResult> AddMessageToChatroom(Guid id, [FromBody] MessageResponse messageResponse)
+	public async Task<IActionResult> AddMessageToChatroom(Guid id, [FromBody] MessageResponse messageRequest)
 	{
 		try
 		{
+			var user = await _userRepository.GetUserByIdAsync(messageRequest.UserId);
+			if (user == null)
+			{
+				return BadRequest(new ApiResponse<string>{ Message = "User not found."});
+			}
+
 			var messageEntity = new Message
 			{
 				Id = Guid.NewGuid(),
 				ChatroomId = id,
-				Content = messageResponse.Text,
-				CreatedById = messageResponse.UserId,
+				Content = messageRequest.Text,
+				CreatedById = messageRequest.UserId,
 				CreatedAt = DateTimeOffset.UtcNow
 			};
 
 			await _messageRepository.AddMessageAsync(messageEntity);
+
+			var messageResponse = new MessageResponse
+			{
+				UserId = messageEntity.CreatedById,
+				Text = messageEntity.Content,
+				UserName = user.UserName,
+				CreatedAt = messageEntity.CreatedAt
+			};
+			Console.WriteLine($"Broadcasting message to group {id}: {messageResponse.UserId}: {messageResponse.Text}");
 			await _hubContext.Clients.Group(id.ToString()).SendAsync("ReceiveMessage", messageResponse.UserId.ToString(), messageResponse.Text);
 
 			return Ok(new ApiResponse<Message> { Message = "Message added successfully.", Data = messageEntity });
 		}
 		catch (Exception ex)
 		{
+			Console.WriteLine($"Error saving message: {ex}");
 			return StatusCode(500, new ApiResponse<string> { Message = "Internal server error", Data = ex.Message });
 		}
 	}

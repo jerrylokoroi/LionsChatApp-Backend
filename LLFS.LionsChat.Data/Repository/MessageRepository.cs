@@ -23,7 +23,7 @@ public class MessageRepository : IMessageRepository
 	public async Task<List<Message>> GetMessagesByChatroomIdAsync(Guid chatroomId)
 	{
 		return await _context.Messages
-			.Where(m => m.Id == chatroomId)
+			.Where(m => m.ChatroomId == chatroomId)
 			.OrderBy(m => m.CreatedAt)
 			.ToListAsync();
 	}
