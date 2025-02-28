@@ -41,17 +41,20 @@ public class LionsChatHub : Hub
 		});
 	}
 
-	public async Task JoinChatroom(string chatroomId)
+	public async Task JoinChatroom(string chatroomId, string userName)
 	{
 		await Groups.AddToGroupAsync(Context.ConnectionId, chatroomId);
-		Console.WriteLine($"User {Context.ConnectionId} joined chatroom {chatroomId}");
+        await Clients.Group(chatroomId).SendAsync("ReceiveMessage", "System", $"{userName} has joined the chat."); 
+
 		var messages = await _messageRepository.GetMessagesByChatroomIdAsync(Guid.Parse(chatroomId));
 		Console.WriteLine($"Fetched {messages.Count} messages for chatroom {chatroomId}");
 		await Clients.Caller.SendAsync("LoadMessages", messages);
 	}
 
-	public async Task LeaveChatroom(string chatroomId)
+	public async Task LeaveChatroom(string chatroomId, string userName)
 	{
-		await Groups.RemoveFromGroupAsync(Context.ConnectionId, chatroomId);
+        await Clients.Group(chatroomId).SendAsync("ReceiveMessage", "System", $"{userName} has left the chat.");
+
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, chatroomId);
 	}
 }
