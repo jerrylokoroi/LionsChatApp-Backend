@@ -51,7 +51,7 @@ public class LionsChatHub : Hub
 
         if (user != null)
         {
-            await Clients.Group(chatroomId).SendAsync("ReceiveMessage", "System", $"{user.UserName} has joined the chat.");
+            await Clients.Group(chatroomId).SendAsync("UserJoined", $"{user.UserName} joined.");
         }
 
         var messages = await _messageRepository.GetMessagesByChatroomIdAsync(Guid.Parse(chatroomId));
@@ -66,7 +66,7 @@ public class LionsChatHub : Hub
 
         if (user != null)
         {
-            await Clients.Group(chatroomId).SendAsync("ReceiveMessage", "System", $"{user.UserName} has left the chat.");
+            await Clients.Group(chatroomId).SendAsync("UserLeft", $"{user.UserName} left.");
         }
 
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, chatroomId);
