@@ -2,6 +2,8 @@
 using LLFS.LionsChat.Domain.Contracts;
 using LLFS.LionsChat.Domain.Models;
 using Microsoft.AspNetCore.SignalR;
+using System.Security.Claims;
+using LLFS.LionsChat.Domain.Users;
 
 namespace LLFS.LionsChat.API.Hubs;
 
@@ -40,20 +42,32 @@ public class LionsChatHub : Hub
 			UserName = user.UserName
 		});
 	}
-
-	public async Task JoinChatroom(string chatroomId, string userName)
+    public async Task JoinChatroom(string chatroomId, string userName)
 	{
-		await Groups.AddToGroupAsync(Context.ConnectionId, chatroomId);
-        await Clients.Group(chatroomId).SendAsync("ReceiveMessage", "System", $"{userName} has joined the chat."); 
 
-		var messages = await _messageRepository.GetMessagesByChatroomIdAsync(Guid.Parse(chatroomId));
+        var userId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        await Groups.AddToGroupAsync(Context.ConnectionId, chatroomId);
+        var user = await _userRepository.GetUserByIdAsync(Guid.Parse(userId));
+        if (user != null)
+        {
+            await Clients.Group(chatroomId).SendAsync("ReceiveMessage", "System", $"{user.UserName} has joined the chat.");
+
+        }
+        var messages = await _messageRepository.GetMessagesByChatroomIdAsync(Guid.Parse(chatroomId));
 		Console.WriteLine($"Fetched {messages.Count} messages for chatroom {chatroomId}");
 		await Clients.Caller.SendAsync("LoadMessages", messages);
 	}
 
 	public async Task LeaveChatroom(string chatroomId, string userName)
 	{
-        await Clients.Group(chatroomId).SendAsync("ReceiveMessage", "System", $"{userName} has left the chat.");
+        var userId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        var user = await _userRepository.GetUserByIdAsync(Guid.Parse(userId));
+
+        if (user != null)
+        {
+            await Clients.Group(chatroomId).SendAsync("ReceiveMessage", "System", $"{user.UserName} has left the chat.");
+        }
 
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, chatroomId);
 	}
