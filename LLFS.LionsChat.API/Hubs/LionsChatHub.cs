@@ -4,9 +4,11 @@ using LLFS.LionsChat.Domain.Models;
 using Microsoft.AspNetCore.SignalR;
 using System.Security.Claims;
 using LLFS.LionsChat.Domain.Users;
+using Microsoft.AspNetCore.Authorization;
 
 namespace LLFS.LionsChat.API.Hubs;
 
+[Authorize]
 public class LionsChatHub : Hub
 {
     private readonly IMessageRepository _messageRepository;
@@ -70,5 +72,27 @@ public class LionsChatHub : Hub
         }
 
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, chatroomId);
+    }
+
+    public override async Task OnDisconnectedAsync(Exception exception)
+    {
+        if (Context.Items.TryGetValue("chatroomId", out var chatroomIdObj))
+        {
+            string chatroomId = chatroomIdObj as string;
+            if (chatroomId != null)
+            {
+                var userId = Context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (userId != null)
+                {
+                    var user = await _userRepository.GetUserByIdAsync(Guid.Parse(userId));
+                    if (user != null)
+                    {
+                        Console.WriteLine($"User {user.UserName} left chatroom {chatroomId}");
+                        await Clients.Group(chatroomId).SendAsync("UserLeft", user.UserName);
+                    }
+                }
+            }
+        }
+        await base.OnDisconnectedAsync(exception);
     }
 }

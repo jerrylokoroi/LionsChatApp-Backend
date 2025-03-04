@@ -3,6 +3,7 @@ using LLFS.LionsChat.API.Services;
 using LLFS.LionsChat.Data.DbContexts;
 using LLFS.LionsChat.Data.Repository;
 using LLFS.LionsChat.Domain.Contracts;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -48,7 +49,20 @@ builder.Services.AddAuthentication("Bearer")
 			IssuerSigningKey = new SymmetricSecurityKey
 			(Encoding.UTF8.GetBytes(builder.Configuration["JwtSettings:SecretKey"]))
 		};
-	}
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query["access_token"];
+                var path = context.HttpContext.Request.Path;
+                if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/chatHub"))
+                {
+                    context.Token = accessToken;
+                }
+                return Task.CompletedTask;
+            }
+        };
+    }
 );
 
 builder.Services.AddAuthorizationBuilder()
