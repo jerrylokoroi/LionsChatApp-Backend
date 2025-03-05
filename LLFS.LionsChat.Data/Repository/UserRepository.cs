@@ -45,4 +45,16 @@ public class UserRepository : IUserRepository
 	{
 		return await _context.Users.FindAsync(userGuid);
 	}
+
+	public async Task<List<User>> SearchUsersAsync(string query)
+	{
+		if (string.IsNullOrWhiteSpace(query))
+		{
+			return new List<User>();
+		}
+
+		return await _context.Users
+			.Where(u => u.UserName.ToLower().Contains(query.ToLower()))
+			.ToListAsync();
+	}
 }

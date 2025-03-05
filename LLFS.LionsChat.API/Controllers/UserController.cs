@@ -6,6 +6,7 @@ using LLFS.LionsChat.Domain.Users;
 using LLFS.LionsChat.Domain.Validation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace LLFS.LionsChat.API.Controllers;
 
@@ -61,27 +62,31 @@ public class UserController : Controller
     }
 
     [HttpPost("assign-admin/{userName}")]
+	[Authorize(Roles = "Admin")]
 	public async Task<IActionResult> AssignAdmin(string userName)
 	{
+		var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+		if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out Guid userGuid))
+		{
+			return Unauthorized(new ApiResponse<User> { Message = "Invalid user." });
+		}
+
+		var currentUser = await _userRepository.GetUserByIdAsync(userGuid);
+		if (currentUser == null || !currentUser.IsAdmin)
+		{
+			return StatusCode(StatusCodes.Status403Forbidden,
+				new ApiResponse<User> { Message = "Only administrators can assign admin roles." });
+		}
+
 		var user = await _userRepository.GetUserByUserNameAsync(userName);
 		if (user == null)
+		{
 			return NotFound(new ApiResponse<User> { Message = "User not found." });
-
-		if (user.IsAdmin)
-			return BadRequest(new ApiResponse<User> { Message = "User is already an admin." });
+		}
 
 		user.IsAdmin = true;
-		user.UpdatedAt = DateTimeOffset.UtcNow;
-
-		try
-		{
-			await _userRepository.UpdateUserAsync(user);
-			return Ok(new ApiResponse<User> { Message = "User assigned admin role successfully.", Data = user });
-		}
-		catch (InvalidOperationException ex)
-		{
-			return Conflict(ex.Message);
-		}
+		await _userRepository.UpdateUserAsync(user);
+		return Ok(new ApiResponse<User> { Message = "Admin role assigned successfully.", Data = user });
 	}
 
     [HttpPost("login")]
@@ -117,4 +122,30 @@ public class UserController : Controller
 			}
 		});
     }
+
+	[HttpGet("search")]
+	[Authorize(Roles = "Admin")]
+	public async Task<IActionResult> SearchUsers([FromQuery] string query)
+	{
+		var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+		if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out Guid userGuid))
+		{
+			return Unauthorized(new ApiResponse<List<User>> { Message = "Invalid user." });
+		}
+
+		var currentUser = await _userRepository.GetUserByIdAsync(userGuid);
+		if (currentUser == null || !currentUser.IsAdmin)
+		{
+			return StatusCode(StatusCodes.Status403Forbidden,
+				new ApiResponse<List<User>> { Message = "Only administrators can search users." });
+		}
+
+		if (string.IsNullOrWhiteSpace(query))
+		{
+			return BadRequest(new ApiResponse<List<User>> { Message = "Search query is required." });
+		}
+
+		var users = await _userRepository.SearchUsersAsync(query);
+		return Ok(new ApiResponse<List<User>> { Message = "Users retrieved successfully.", Data = users });
+	}
 }

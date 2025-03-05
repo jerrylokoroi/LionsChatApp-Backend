@@ -119,6 +119,7 @@ public class ChatroomController : ControllerBase
 		}
 
 		await _chatroomRepository.DeleteChatroom(chatroom);
+		await _hubContext.Clients.Group(id.ToString()).SendAsync("GroupDeleted", id.ToString());
 		return Ok(new ApiResponse<Chatroom> { Message = "Chatroom deleted successfully." });
 	}
 
@@ -136,6 +137,12 @@ public class ChatroomController : ControllerBase
 	[HttpPost("{id}/messages")]
 	public async Task<IActionResult> AddMessageToChatroom(Guid id, [FromBody] MessageResponse messageRequest)
 	{
+		var chatroom = await _chatroomRepository.GetChatroomByIdAsync(id);
+		if (chatroom == null)
+		{
+			return NotFound(new ApiResponse<string> { Message = "Chatroom not found." });
+		}
+
 		try
 		{
 			var user = await _userRepository.GetUserByIdAsync(messageRequest.UserId);
