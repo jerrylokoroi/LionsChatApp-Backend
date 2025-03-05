@@ -5,7 +5,6 @@ using LLFS.LionsChat.Data.Repository;
 using LLFS.LionsChat.Domain.Contracts;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
