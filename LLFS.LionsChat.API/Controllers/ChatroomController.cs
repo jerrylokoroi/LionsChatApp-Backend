@@ -137,19 +137,24 @@ public class ChatroomController : ControllerBase
 	[HttpPost("{id}/messages")]
 	public async Task<IActionResult> AddMessageToChatroom(Guid id, [FromBody] MessageResponse messageRequest)
 	{
+		Console.WriteLine($"Received request for chatroom {id}, user {messageRequest.UserId}");
 		var chatroom = await _chatroomRepository.GetChatroomByIdAsync(id);
 		if (chatroom == null)
 		{
+			Console.WriteLine("Chatroom not found");
 			return NotFound(new ApiResponse<string> { Message = "Chatroom not found." });
 		}
+		Console.WriteLine("Chatroom found");
 
 		try
 		{
 			var user = await _userRepository.GetUserByIdAsync(messageRequest.UserId);
 			if (user == null)
 			{
-				return BadRequest(new ApiResponse<string>{ Message = "User not found."});
+				Console.WriteLine("User not found");
+				return BadRequest(new ApiResponse<string> { Message = "User not found." });
 			}
+			Console.WriteLine("User found");
 
 			var messageEntity = new Message
 			{
@@ -159,8 +164,10 @@ public class ChatroomController : ControllerBase
 				CreatedById = messageRequest.UserId,
 				CreatedAt = DateTimeOffset.UtcNow
 			};
+			Console.WriteLine("Message entity created");
 
 			await _messageRepository.AddMessageAsync(messageEntity);
+			Console.WriteLine("Message saved to database");
 
 			var messageResponse = new MessageResponse
 			{
@@ -169,14 +176,26 @@ public class ChatroomController : ControllerBase
 				UserName = user.UserName,
 				CreatedAt = messageEntity.CreatedAt
 			};
-			Console.WriteLine($"Broadcasting message to group {id}: {messageResponse.UserId}: {messageResponse.Text}");
+			Console.WriteLine($"Broadcasting to group {id}");
 			await _hubContext.Clients.Group(id.ToString()).SendAsync("ReceiveMessage", messageResponse);
+			Console.WriteLine("Message broadcasted");
 
-			return Ok(new ApiResponse<Message> { Message = "Message added successfully.", Data = messageEntity });
+			var messageDto = new MessageDto
+			{
+				Id = messageEntity.Id,
+				ChatroomId = messageEntity.ChatroomId,
+				Content = messageEntity.Content,
+				CreatedAt = messageEntity.CreatedAt,
+				CreatedById = messageEntity.CreatedById,
+				UserName = user.UserName
+			};
+
+			return Ok(new ApiResponse<MessageDto> { Message = "Message added successfully.", Data = messageDto });
 		}
 		catch (Exception ex)
 		{
-			Console.WriteLine($"Error saving message: {ex}");
+			Console.WriteLine($"Error: {ex.Message}");
+			Console.WriteLine($"Stack trace: {ex.StackTrace}");
 			return StatusCode(500, new ApiResponse<string> { Message = "Internal server error", Data = ex.Message });
 		}
 	}
