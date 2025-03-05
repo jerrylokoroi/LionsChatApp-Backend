@@ -23,20 +23,35 @@ public class MessageRepository : IMessageRepository
 
 	public async Task<List<MessageResponse>> GetMessagesByChatroomIdAsync(Guid chatroomId)
 	{
-		var messages = await _context.Messages
+		return await _context.Messages
 			.Where(m => m.ChatroomId == chatroomId)
 			.OrderBy(m => m.CreatedAt)
 			.Join(_context.Users,
 				message => message.CreatedById,
 				user => user.Id,
 				(message, user) => new MessageResponse
-				  {
-					  Text = message.Content,
-					  UserId = message.CreatedById,
-					  UserName = user.UserName
-				  })
+				{
+					Text = message.Content,
+					UserId = message.CreatedById,
+					UserName = user.UserName
+				})
 			.ToListAsync();
+	}
 
-		return messages;
+	public async Task<List<MessageResponse>> GetMessagesByChatroomIdAndDateAsync(Guid chatroomId, DateTimeOffset fromDate)
+	{
+		return await _context.Messages
+			.Where(m => m.ChatroomId == chatroomId && m.CreatedAt >= fromDate)
+			.OrderBy(m => m.CreatedAt)
+			.Join(_context.Users,
+				message => message.CreatedById,
+				user => user.Id,
+				(message, user) => new MessageResponse
+				{
+					Text = message.Content,
+					UserId = message.CreatedById,
+					UserName = user.UserName
+				})
+			.ToListAsync();
 	}
 }

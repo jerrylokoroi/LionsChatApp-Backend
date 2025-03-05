@@ -45,30 +45,31 @@ public class LionsChatHub : Hub
     }
 
     [Authorize]
-    public async Task JoinChatroom(string chatroomId)
-    {
-        await Groups.AddToGroupAsync(Context.ConnectionId, chatroomId);
-        Console.WriteLine($"User {Context.ConnectionId} joined chatroom {chatroomId}");
+	public async Task JoinChatroom(string chatroomId)
+	{
+		await Groups.AddToGroupAsync(Context.ConnectionId, chatroomId);
+		Console.WriteLine($"User {Context.ConnectionId} joined chatroom {chatroomId}");
 
-        Context.Items["chatroomId"] = chatroomId;
+		Context.Items["chatroomId"] = chatroomId;
 
-        var userId = Context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (userId != null)
-        {
-            var user = await _userRepository.GetUserByIdAsync(Guid.Parse(userId));
-            if (user != null)
-            {
-                Console.WriteLine($"User {user.UserName} joined chatroom {chatroomId}");
-                await Clients.Group(chatroomId).SendAsync("UserJoined", user.UserName);
-            }
-        }
+		var userId = Context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+		if (userId != null)
+		{
+			var user = await _userRepository.GetUserByIdAsync(Guid.Parse(userId));
+			if (user != null)
+			{
+				Console.WriteLine($"User {user.UserName} joined chatroom {chatroomId}");
+				await Clients.Group(chatroomId).SendAsync("UserJoined", user.UserName);
+			}
+		}
 
-        var messages = await _messageRepository.GetMessagesByChatroomIdAsync(Guid.Parse(chatroomId));
-        Console.WriteLine($"Fetched {messages.Count} messages for chatroom {chatroomId}");
-        await Clients.Caller.SendAsync("LoadMessages", messages);
-    }
+		var fromDate = DateTimeOffset.UtcNow.AddDays(-3);
+		var messages = await _messageRepository.GetMessagesByChatroomIdAndDateAsync(Guid.Parse(chatroomId), fromDate);
+		Console.WriteLine($"Fetched {messages.Count} messages for chatroom {chatroomId} from the last 3 days");
+		await Clients.Caller.SendAsync("LoadMessages", messages);
+	}
 
-    public async Task LeaveChatroom(string chatroomId)
+	public async Task LeaveChatroom(string chatroomId)
     {
         var userId = Context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (userId != null)
