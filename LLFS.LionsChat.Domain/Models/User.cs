@@ -1,6 +1,6 @@
 ﻿using LLFS.LionsChat.Domain.Base;
 
-namespace LLFS.LionsChat.Domain.Users;
+namespace LLFS.LionsChat.Domain.Models;
 
 public class User : BaseEntity
 {

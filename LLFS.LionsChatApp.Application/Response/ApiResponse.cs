@@ -1,4 +1,4 @@
-﻿namespace LLFS.LionsChat.Domain.Response;
+﻿namespace LLFS.LionsChatApp.Application.Response;
 
 public class ApiResponse<T>
 {

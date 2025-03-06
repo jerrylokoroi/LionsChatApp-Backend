@@ -1,5 +1,4 @@
 ﻿using LLFS.LionsChat.Domain.Base;
-using LLFS.LionsChat.Domain.Users;
 
 namespace LLFS.LionsChat.Domain.Models;
 

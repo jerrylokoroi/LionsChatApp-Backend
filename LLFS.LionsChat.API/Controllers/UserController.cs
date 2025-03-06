@@ -1,9 +1,11 @@
-﻿using LLFS.LionsChat.Domain.Contracts;
+﻿using AutoMapper;
+using LLFS.LionsChat.Domain.Contracts;
 using LLFS.LionsChat.Domain.Models;
-using LLFS.LionsChat.Domain.Response;
 using LLFS.LionsChat.Domain.Security;
-using LLFS.LionsChat.Domain.Users;
 using LLFS.LionsChat.Domain.Validation;
+using LLFS.LionsChatApp.Application.Response;
+using LLFS.LionsChatApp.Application.User.Create;
+using LLFS.LionsChatApp.Application.Users.Create;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -16,44 +18,41 @@ public class UserController : Controller
 {
     private IUserRepository _userRepository;
 	private readonly ITokenService _tokenService;
+    private readonly IMapper _mapper;
 
-	public UserController(IUserRepository userRepository, ITokenService tokenService)
-	{
-		_userRepository = userRepository;
-		_tokenService = tokenService;
-	}
-
-	[HttpPost("register")]
-    public async Task<IActionResult> Register([FromBody] User user)
+    public UserController(IUserRepository userRepository, ITokenService tokenService, IMapper mapper)
     {
-		if (string.IsNullOrWhiteSpace(user.UserName) || string.IsNullOrWhiteSpace(user.PasswordHash))
-			return BadRequest(new ApiResponse<User> { Message = "Username and password are required." });
+        _userRepository = userRepository;
+        _tokenService = tokenService;
+        _mapper = mapper;
+    }
 
-		if (!RegistrationValidator.IsValidUserName(user.UserName))
-            return BadRequest(new ApiResponse<User> { Message = "Username is required." });
+    [HttpPost("register")]
+    public async Task<IActionResult> Register([FromBody] UserForCreationDto userForCreationDto)
+    {
+		if (string.IsNullOrWhiteSpace(userForCreationDto.UserName) || string.IsNullOrWhiteSpace(userForCreationDto.Password))
+			return BadRequest(new ApiResponse<UserForCreationDto> { Message = "Username and password are required." });
 
-        if (!RegistrationValidator.IsValidPassword(user.PasswordHash))
-            return BadRequest(new ApiResponse<User> { Message = "Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character." });
+		if (!RegistrationValidator.IsValidUserName(userForCreationDto.UserName))
+            return BadRequest(new ApiResponse<UserForCreationDto> { Message = "Username is required." });
 
-		if (await _userRepository.UserExistsAsync(user.UserName))
-			return Conflict(new ApiResponse<User> { Message = "User already exists." });
+        if (!RegistrationValidator.IsValidPassword(userForCreationDto.Password))
+            return BadRequest(new ApiResponse<UserForCreationDto> { Message = "Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character." });
 
-		string hashedPassword = SecurityProvider.HashPassword(user.PasswordHash, out string salt);
+		if (await _userRepository.UserExistsAsync(userForCreationDto.UserName))
+			return Conflict(new ApiResponse<UserForCreationDto> { Message = "User already exists." });
 
-        var newUser = new User
-        {
-            UserName = user.UserName,
-            PasswordHash = hashedPassword,
-            PasswordSalt = salt,
-            IsAdmin = false,
-            CreatedAt = DateTimeOffset.UtcNow,
-            UpdatedAt = DateTimeOffset.UtcNow
-        };
+		string hashedPassword = SecurityProvider.HashPassword(userForCreationDto.Password, out string salt);
+
+		var userEntity = _mapper.Map<User>(userForCreationDto);
+        userEntity.PasswordHash = hashedPassword;
+        userEntity.PasswordSalt = salt;
 
         try
         {
-            await _userRepository.AddUserAsync(newUser);
-            return CreatedAtAction(nameof(Register), new { id = newUser.Id }, new ApiResponse<User> { Message = "User registered successfully.", Data = newUser }); 
+            var createdUserDto = _mapper.Map<UserForCreationDto>(userEntity);
+            await _userRepository.AddUserAsync(userEntity);
+            return CreatedAtAction(nameof(Register), new { id = userEntity.Id }, new ApiResponse<UserForCreationDto> { Message = "User registered successfully.", Data = createdUserDto }); 
         }
         catch (InvalidOperationException ex)
         {
@@ -61,69 +60,71 @@ public class UserController : Controller
 		}
     }
 
-    [HttpPost("assign-admin/{userName}")]
-	[Authorize(Roles = "Admin")]
-	public async Task<IActionResult> AssignAdmin(string userName)
-	{
-		var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-		if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out Guid userGuid))
-		{
-			return Unauthorized(new ApiResponse<User> { Message = "Invalid user." });
-		}
-
-		var currentUser = await _userRepository.GetUserByIdAsync(userGuid);
-		if (currentUser == null || !currentUser.IsAdmin)
-		{
-			return StatusCode(StatusCodes.Status403Forbidden,
-				new ApiResponse<User> { Message = "Only administrators can assign admin roles." });
-		}
-
-		var user = await _userRepository.GetUserByUserNameAsync(userName);
-		if (user == null)
-		{
-			return NotFound(new ApiResponse<User> { Message = "User not found." });
-		}
-
-		user.IsAdmin = true;
-		await _userRepository.UpdateUserAsync(user);
-		return Ok(new ApiResponse<User> { Message = "Admin role assigned successfully.", Data = user });
-	}
-
     [HttpPost("login")]
-    public async Task<IActionResult> Login([FromBody] LoginRequest loginRequest)
+    public async Task<IActionResult> Login([FromBody] UserForCreationDto userForCreationDto)
     {
-        if (!RegistrationValidator.IsValidUserName(loginRequest.UserName))
-            return BadRequest(new ApiResponse<User> { Message = "Username must be between 3 to 40 characters." });
+        if (!RegistrationValidator.IsValidUserName(userForCreationDto.UserName))
+            return BadRequest(new ApiResponse<UserForCreationDto> { Message = "Username must be between 3 to 40 characters." });
 
-        if (!RegistrationValidator.IsValidPassword(loginRequest.Password))
-            return BadRequest(new ApiResponse<User> { Message = "Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character." });
+        if (!RegistrationValidator.IsValidPassword(userForCreationDto.Password))
+            return BadRequest(new ApiResponse<UserForCreationDto> { Message = "Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character." });
 
-        var existingUser = await _userRepository.GetUserByUserNameAsync(loginRequest.UserName);
+        var existingUser = await _userRepository.GetUserByUserNameAsync(userForCreationDto.UserName);
         if (existingUser == null)
-            return NotFound(new ApiResponse<User> { Message = "User not found." });
+            return NotFound(new ApiResponse<UserForCreationDto> { Message = "User not found." });
 
-        if (!SecurityProvider.VerifyPassword(loginRequest.Password, existingUser.PasswordHash, existingUser.PasswordSalt))
-            return BadRequest(new ApiResponse<User> { Message = "Invalid credentials." });
+        if (!SecurityProvider.VerifyPassword(userForCreationDto.Password, existingUser.PasswordHash, existingUser.PasswordSalt))
+            return BadRequest(new ApiResponse<UserForCreationDto> { Message = "Invalid credentials." });
 
 		var token = _tokenService.GenerateToken(existingUser);
         if (string.IsNullOrEmpty(token))
         {
-            return StatusCode(500, new ApiResponse<User> { Message = "Token generation failed." });
+            return StatusCode(500, new ApiResponse<UserForCreationDto> { Message = "Token generation failed." });
         }
 
+        var userDto = _mapper.Map<UserDto>(existingUser);
         return Ok(new ApiResponse<LoginResponse>
 		{
 			Message = "Login successful.",
 			Data = new LoginResponse
 			{
 				Token = token,
-				User = existingUser,
+                UserDto = userDto,
 				IsAdmin = existingUser.IsAdmin
 			}
 		});
     }
 
-	[HttpGet("search")]
+
+    [HttpPost("assign-admin/{userName}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> AssignAdmin(string userName)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out Guid userGuid))
+        {
+            return Unauthorized(new ApiResponse<User> { Message = "Invalid user." });
+        }
+
+        var currentUser = await _userRepository.GetUserByIdAsync(userGuid);
+        if (currentUser == null || !currentUser.IsAdmin)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden,
+                new ApiResponse<User> { Message = "Only administrators can assign admin roles." });
+        }
+
+        var user = await _userRepository.GetUserByUserNameAsync(userName);
+        if (user == null)
+        {
+            return NotFound(new ApiResponse<User> { Message = "User not found." });
+        }
+
+        user.IsAdmin = true;
+        await _userRepository.UpdateUserAsync(user);
+        return Ok(new ApiResponse<User> { Message = "Admin role assigned successfully.", Data = user });
+    }
+
+    [HttpGet("search")]
 	[Authorize(Roles = "Admin")]
 	public async Task<IActionResult> SearchUsers([FromQuery] string query)
 	{

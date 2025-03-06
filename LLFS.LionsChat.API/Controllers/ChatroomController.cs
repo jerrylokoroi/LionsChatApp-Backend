@@ -1,11 +1,11 @@
 ﻿using LLFS.LionsChat.API.Hubs;
-using LLFS.LionsChat.Domain.Response;
 using LLFS.LionsChat.Domain.Contracts;
 using LLFS.LionsChat.Domain.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using System.Security.Claims;
+using LLFS.LionsChatApp.Application.Response;
 
 namespace LLFS.LionsChat.API.Controllers;
 
@@ -131,7 +131,7 @@ public class ChatroomController : ControllerBase
 		{
 			return Ok(new ApiResponse<List<MessageResponse>> { Message = "No messages found.", Data = [] });
 		}
-		return Ok(new ApiResponse<List<MessageResponse>> { Message = "Messages retrieved successfully.", Data = messages });
+		return Ok(new ApiResponse<List<Message>> { Message = "Messages retrieved successfully.", Data = messages });
 	}
 
 	[HttpPost("{id}/messages")]

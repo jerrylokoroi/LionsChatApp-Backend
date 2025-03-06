@@ -2,8 +2,7 @@
 using LLFS.LionsChat.API.Hubs;
 using LLFS.LionsChat.Domain.Contracts;
 using LLFS.LionsChat.Domain.Models;
-using LLFS.LionsChat.Domain.Response;
-using LLFS.LionsChat.Domain.Users;
+using LLFS.LionsChatApp.Application.Response;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;

@@ -1,4 +1,4 @@
-﻿using LLFS.LionsChat.Domain.Users;
+﻿using LLFS.LionsChat.Domain.Models;
 
 namespace LLFS.LionsChat.Domain.Contracts;
 

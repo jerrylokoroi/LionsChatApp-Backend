@@ -1,5 +1,5 @@
 ﻿using LLFS.LionsChat.Domain.Contracts;
-using LLFS.LionsChat.Domain.Users;
+using LLFS.LionsChat.Domain.Models;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using System.Data;

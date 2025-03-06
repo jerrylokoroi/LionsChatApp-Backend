@@ -1,10 +1,9 @@
-﻿using LLFS.LionsChat.Domain.Response;
-using LLFS.LionsChat.Domain.Contracts;
+﻿using LLFS.LionsChat.Domain.Contracts;
 using LLFS.LionsChat.Domain.Models;
 using Microsoft.AspNetCore.SignalR;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
-using LLFS.LionsChat.Data.Repository;
+using LLFS.LionsChatApp.Application.Response;
 
 namespace LLFS.LionsChat.API.Hubs;
 

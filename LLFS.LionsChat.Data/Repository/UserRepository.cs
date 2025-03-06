@@ -1,6 +1,6 @@
 ﻿using LLFS.LionsChat.Data.DbContexts;
 using LLFS.LionsChat.Domain.Contracts;
-using LLFS.LionsChat.Domain.Users;
+using LLFS.LionsChat.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace LLFS.LionsChat.Data.Repository;

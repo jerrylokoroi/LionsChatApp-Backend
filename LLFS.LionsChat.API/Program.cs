@@ -12,11 +12,13 @@ const string frontendPolicyName = "AllowFrontend";
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddAutoMapper(typeof(Program));
+
 builder.Services.AddCors(options =>
 {
 	options.AddPolicy(frontendPolicyName, policy =>
 	{
-		policy.WithOrigins("https://icy-sea-002ceee03.6.azurestaticapps.net")
+		policy.WithOrigins("https://icy-sea-002ceee03.6.azurestaticapps.net", "http://localhost:5500", "http://127.0.0.1:5500")
 			  .AllowAnyHeader()
 			  .AllowAnyMethod()
 			  .AllowCredentials();

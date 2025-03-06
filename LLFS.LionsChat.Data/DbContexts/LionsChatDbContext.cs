@@ -1,6 +1,5 @@
 ﻿using LLFS.LionsChat.Domain.Models;
 using LLFS.LionsChat.Domain.Security;
-using LLFS.LionsChat.Domain.Users;
 using LLFS.LionsChat.Domain.Validation;
 using Microsoft.EntityFrameworkCore;
 
