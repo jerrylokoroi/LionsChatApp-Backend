@@ -1,4 +1,4 @@
-﻿using LLFS.LionsChatApp.Application.Users.Create;
+﻿using LLFS.LionsChatApp.Application.Users.Get;
 
 namespace LLFS.LionsChatApp.Application.Response;
 

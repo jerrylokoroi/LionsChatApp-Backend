@@ -14,7 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\LLFS.LionsChat.Domain\LLFS.LionsChat.Domain.csproj" />
-    <ProjectReference Include="..\LLFS.LionsChatApp.Application\LLFS.LionsChatApp.Application.csproj" />
+    <ProjectReference Include="..\LLFS.LionsChatApp.Application\LLFS.LionsChat.Application.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,4 +1,4 @@
-﻿namespace LLFS.LionsChatApp.Application.User.Create;
+﻿namespace LLFS.LionsChatApp.Application.Users.Create;
 
 public class UserForCreationDto 
 {

@@ -5,7 +5,9 @@ using LLFS.LionsChat.Data.Repository;
 using LLFS.LionsChat.Domain.Contracts;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using System.Reflection;
 using System.Text;
 
 const string frontendPolicyName = "AllowFrontend";
@@ -36,6 +38,7 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IChatroomRepository, ChatroomRepository>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IMessageRepository, MessageRepository>();
+builder.Services.AddApplication();
 
 builder.Services.AddAuthentication("Bearer")
 	.AddJwtBearer(options =>

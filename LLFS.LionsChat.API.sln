@@ -13,7 +13,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LLFS.LionsChat.Test", "LLFS
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LLFS.LionsChat.Service", "LLFS.LionsChat.Service\LLFS.LionsChat.Service.csproj", "{56A88822-7400-4ACD-BFB5-28668C232AF8}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LLFS.LionsChatApp.Application", "LLFS.LionsChatApp.Application\LLFS.LionsChatApp.Application.csproj", "{D94CC16A-065F-220F-1EFF-37F3DE2CBE6D}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LLFS.LionsChat.Application", "LLFS.LionsChatApp.Application\LLFS.LionsChat.Application.csproj", "{D94CC16A-065F-220F-1EFF-37F3DE2CBE6D}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
