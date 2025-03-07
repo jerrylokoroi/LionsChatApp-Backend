@@ -2,8 +2,6 @@
 using LLFS.LionsChat.Application.Users.Create;
 using LLFS.LionsChat.Domain.Contracts;
 using LLFS.LionsChat.Domain.Models;
-using LLFS.LionsChat.Domain.Security;
-using LLFS.LionsChat.Domain.Validation;
 using LLFS.LionsChatApp.Application.Response;
 using LLFS.LionsChatApp.Application.Users.Create;
 using LLFS.LionsChatApp.Application.Users.Get;
@@ -36,8 +34,8 @@ public class UserController : Controller
     {
         var user = await _userRepository.GetUserByUserNameAsync(userName);
         if (user == null) return NotFound();
-        var userDto = _mapper.Map<UserForCreationDto>(user);
-        return Ok(new ApiResponse<UserForCreationDto> { Data = userDto });
+        var userDto = _mapper.Map<UserDto>(user);
+        return Ok(new ApiResponse<UserDto> { Data = userDto });
     }
 
     [HttpPost("register")]

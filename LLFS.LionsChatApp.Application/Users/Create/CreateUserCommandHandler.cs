@@ -48,8 +48,15 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, UserF
 
         await _userRepository.AddUserAsync(userEntity);
 
-        var createdUserDto = _mapper.Map<UserForCreationDto>(userEntity);
-
-        return createdUserDto;
+        try
+        {
+            var createdUserDto = _mapper.Map<UserForCreationDto>(userEntity);
+            return createdUserDto;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Mapping failed: {ex.Message}\n{ex.StackTrace}");
+            throw;
+        }
     }
 }
