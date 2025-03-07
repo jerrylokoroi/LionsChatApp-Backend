@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using System.Reflection;
 using System.Text;
+using LLFS.LionsChat.Application;
 
 const string frontendPolicyName = "AllowFrontend";
 

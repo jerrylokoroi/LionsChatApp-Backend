@@ -31,42 +31,36 @@ public class UserController : Controller
 		_mediator = mediator;	
     }
 
+    [HttpGet("{userName}")]
+    public async Task<IActionResult> GetUser(string userName)
+    {
+        var user = await _userRepository.GetUserByUserNameAsync(userName);
+        if (user == null) return NotFound();
+        var userDto = _mapper.Map<UserForCreationDto>(user);
+        return Ok(new ApiResponse<UserForCreationDto> { Data = userDto });
+    }
+
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] UserForCreationDto userForCreationDto)
     {
-		//if (string.IsNullOrWhiteSpace(userForCreationDto.UserName) || string.IsNullOrWhiteSpace(userForCreationDto.Password))
-		//	return BadRequest(new ApiResponse<UserForCreationDto> { Message = "Username and password are required." });
 
-		//if (!RegistrationValidator.IsValidUserName(userForCreationDto.UserName))
-  //          return BadRequest(new ApiResponse<UserForCreationDto> { Message = "Username is required." });
+        try
+        {
+            var createUserCommand = new CreateUserCommand(userForCreationDto.UserName, userForCreationDto.Password);
+            var createdUserDto = await _mediator.Send(createUserCommand);
 
-  //      if (!RegistrationValidator.IsValidPassword(userForCreationDto.Password))
-  //          return BadRequest(new ApiResponse<UserForCreationDto> { Message = "Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character." });
-
-		//if (await _userRepository.UserExistsAsync(userForCreationDto.UserName))
-		//	return Conflict(new ApiResponse<UserForCreationDto> { Message = "User already exists." });
-
-		//string hashedPassword = SecurityProvider.HashPassword(userForCreationDto.Password, out string salt);
-
-		//var userEntity = _mapper.Map<User>(userForCreationDto);
-  //      userEntity.PasswordHash = hashedPassword;
-  //      userEntity.PasswordSalt = salt;
-
-  //      try
-  //      {
-  //          var createdUserDto = _mapper.Map<UserForCreationDto>(userEntity);
-  //          await _userRepository.AddUserAsync(userEntity);
-  //          return CreatedAtAction(nameof(Register), new { id = userEntity.Id }, new ApiResponse<UserForCreationDto> { Message = "User registered successfully.", Data = createdUserDto }); 
-  //      }
-  //      catch (InvalidOperationException ex)
-  //      {
-		//	return Conflict(new { message = ex.Message });
-		//}
-
-        var createUserCommand = new CreateUserCommand(userForCreationDto);
-		_mediator.Send(createUserCommand);
-
-        return Ok(createUserCommand);
+            return CreatedAtAction(nameof(GetUser),
+            new { userName = createdUserDto.UserName },
+            new ApiResponse<UserForCreationDto> { Message = "User created successfully.", Data = createdUserDto });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (Exception)
+        {
+            return StatusCode(500, new { message = "An unexpected error occurred." });
+        }
     }
 
   //  [HttpPost("login")]
