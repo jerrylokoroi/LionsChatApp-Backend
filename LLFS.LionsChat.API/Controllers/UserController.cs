@@ -1,7 +1,8 @@
 ﻿using AutoMapper;
 using LLFS.LionsChat.Application.Users.Create;
+using LLFS.LionsChat.Application.Users.Get;
+using LLFS.LionsChat.Application.Users.Update;
 using LLFS.LionsChat.Domain.Contracts;
-using LLFS.LionsChat.Domain.Models;
 using LLFS.LionsChat.Domain.Security;
 using LLFS.LionsChatApp.Application.Response;
 using LLFS.LionsChatApp.Application.Users.Create;
@@ -33,9 +34,11 @@ public class UserController : Controller
     [HttpGet("{userName}")]
     public async Task<IActionResult> GetUser(string userName)
     {
-        var user = await _userRepository.GetUserByUserNameAsync(userName);
-        if (user == null) return NotFound();
-        var userDto = _mapper.Map<UserDto>(user);
+        var query = new GetUserByUserNameQuery(userName);
+        var userDto = await _mediator.Send(query);
+
+        if (userDto == null) return NotFound(new ApiResponse<UserDto> { Message = "User not found." });
+
         return Ok(new ApiResponse<UserDto> { Data = userDto });
     }
 
@@ -97,36 +100,17 @@ public class UserController : Controller
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> AssignAdmin(string userName)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out Guid userGuid))
-        {
-            return Unauthorized(new ApiResponse<UserDto> { Message = "Invalid user." });
-        }
+        var result = await _mediator.Send(new UpdateUserRoleCommand(userName, true));
 
-        var currentUser = await _userRepository.GetUserByIdAsync(userGuid);
-        if (currentUser == null || !currentUser.IsAdmin)
-        {
-            return StatusCode(StatusCodes.Status403Forbidden,
-                new ApiResponse<UserDto> { Message = "Only administrators can assign admin roles." });
-        }
+        if (!result)
+            return NotFound(new ApiResponse<UserDto> { Message = "User not found or update failed." });
 
-        var user = await _userRepository.GetUserByUserNameAsync(userName);
-        if (user == null)
-        {
-            return NotFound(new ApiResponse<UserDto> { Message = "User not found." });
-        }
-
-        user.IsAdmin = true;
-        await _userRepository.UpdateUserAsync(user);
-
-        var updatedUserDto = _mapper.Map<UserDto>(user); 
-
-        return Ok(new ApiResponse<UserDto> { Message = "Admin role assigned successfully.", Data = updatedUserDto });
+        return Ok(new ApiResponse<UserDto> { Message = "Admin role assigned successfully." });
     }
 
     [HttpGet("search")]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> SearchUsers([FromQuery] string query)
+    public async Task<IActionResult> SearchUsers([FromQuery] string UserName)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out Guid userGuid))
@@ -141,16 +125,16 @@ public class UserController : Controller
                 new ApiResponse<List<UserDto>> { Message = "Only administrators can search users." });
         }
 
-        if (string.IsNullOrWhiteSpace(query))
+        if (string.IsNullOrWhiteSpace(UserName))
         {
-            return BadRequest(new ApiResponse<List<UserDto>> { Message = "Search query is required." });
+            return BadRequest(new ApiResponse<List<UserDto>> { Message = "Search UserName is required." });
         }
 
-        var users = await _userRepository.SearchUsersAsync(query);
+        var user = await _mediator.Send(new GetUserByUserNameQuery(UserName));
 
-        var mappedUsers = _mapper.Map<List<UserDto>>(users); 
+        if (user == null)
+            return NotFound(new ApiResponse<UserDto> { Message = "User not found." });
 
-        return Ok(new ApiResponse<List<UserDto>> { Message = "Users retrieved successfully.", Data = mappedUsers });
+        return Ok(new ApiResponse<UserDto> { Message = "Users retrieved successfully.", Data = user });
     }
-
 }
