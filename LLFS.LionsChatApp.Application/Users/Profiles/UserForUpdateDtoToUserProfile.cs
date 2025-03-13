@@ -4,11 +4,11 @@ using LLFS.LionsChat.Domain.Models;
 
 namespace LLFS.LionsChat.Application.Users.Profiles;
 
-public class UserForUpdateProfile : Profile
+public class UserForUpdateDtoToUserProfile : Profile
 {
-    public UserForUpdateProfile()
+    public UserForUpdateDtoToUserProfile()
     {
         CreateMap<UserForUpdateDto, User>()
-            .ForMember(dest => dest.Id, opt => opt.Ignore()); // Prevents changing the User's ID
+            .ForMember(dest => dest.Id, opt => opt.Ignore());
     }
 }

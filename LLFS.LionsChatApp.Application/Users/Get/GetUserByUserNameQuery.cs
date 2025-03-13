@@ -7,7 +7,7 @@ public class GetUserByUserNameQuery : IRequest<UserDto>
 {
     public string UserName { get; }
 
-    public GetUserByUserNameQuery(string userName)
+    public GetUserByUserNameQuery(string userName )
     {
         UserName = userName;
     }

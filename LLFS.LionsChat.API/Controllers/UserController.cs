@@ -34,12 +34,22 @@ public class UserController : Controller
     [HttpGet("{userName}")]
     public async Task<IActionResult> GetUser(string userName)
     {
-        var query = new GetUserByUserNameQuery(userName);
-        var userDto = await _mediator.Send(query);
+        try
+        {
+            var getUserByUserNameQuery = new GetUserByUserNameQuery(userName);
+            var userDto = await _mediator.Send(getUserByUserNameQuery);
 
-        if (userDto == null) return NotFound(new ApiResponse<UserDto> { Message = "User not found." });
+            if (userDto == null) return NotFound(new ApiResponse<UserDto> { Message = "User not found." });
+            return Ok(new ApiResponse<UserDto> { Data = userDto });
 
-        return Ok(new ApiResponse<UserDto> { Data = userDto });
+        }
+        catch (Exception ex)
+        {
+
+            return StatusCode(500, new { message = "An error occurred.", details = ex.Message });
+        }
+
+
     }
 
     [HttpPost("register")]
@@ -68,31 +78,26 @@ public class UserController : Controller
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] UserDto userDto)
     {
-        var existingUser = await _userRepository.GetUserByUserNameAsync(userDto.UserName);
-        if (existingUser == null)
-            return NotFound(new ApiResponse<UserDto> { Message = "User not found." });
-
-        if (!SecurityProvider.VerifyPassword(userDto.Password, existingUser.PasswordHash, existingUser.PasswordSalt))
-            return BadRequest(new ApiResponse<UserDto> { Message = "Invalid credentials." });
-
-        var token = _tokenService.GenerateToken(existingUser);
-        if (string.IsNullOrEmpty(token))
+        try
         {
-            return StatusCode(500, new ApiResponse<UserDto> { Message = "Token generation failed." });
-        }
+            var loginUserCommand = new LoginUserCommand(userDto.UserName, userDto.Password);
+            var loginResponse = await _mediator.Send(loginUserCommand);
 
-        var mappedUserDto = _mapper.Map<UserDto>(existingUser);  
+            if (loginUserCommand == null)
+                return BadRequest(new ApiResponse<UserDto> { Message = "Invalid credentials." });
 
-        return Ok(new ApiResponse<LoginResponse>
-        {
-            Message = "Login successful.",
-            Data = new LoginResponse
+            return Ok(new ApiResponse<LoginResponse>
             {
-                Token = token,
-                UserDto = mappedUserDto,
-                IsAdmin = existingUser.IsAdmin
-            }
-        });
+                Message = "Login successful.",
+                Data = loginResponse
+            });
+        }
+        catch (Exception ex)
+        {
+
+            return StatusCode(500, new { message = "An error occurred during login.", details = ex.Message });
+
+        }
     }
 
 
@@ -100,41 +105,59 @@ public class UserController : Controller
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> AssignAdmin(string userName)
     {
-        var result = await _mediator.Send(new UpdateUserRoleCommand(userName, true));
 
-        if (!result)
-            return NotFound(new ApiResponse<UserDto> { Message = "User not found or update failed." });
+        try
+        {
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(currentUserId) || !Guid.TryParse(currentUserId, out Guid userGuid))
+                return Unauthorized(new ApiResponse<UserDto> { Message = "Invalid user." });
 
-        return Ok(new ApiResponse<UserDto> { Message = "Admin role assigned successfully." });
+            var currentUser = await _userRepository.GetUserByIdAsync(userGuid);
+            if (currentUser == null || !currentUser.IsAdmin)
+            {
+                return StatusCode(403, new ApiResponse<UserDto> { Message = "Only administrators can assign admin roles." });
+            }
+
+            var result = await _mediator.Send(new UpdateUserRoleCommand(userName, true));
+            if (!result)
+                return NotFound(new ApiResponse<UserDto> { Message = "User not found or update failed." });
+
+            return Ok(new ApiResponse<UserDto> { Message = "Admin role assigned successfully." });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = "An error occurred.", details = ex.Message });
+        }
     }
 
     [HttpGet("search")]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> SearchUsers([FromQuery] string UserName)
+    public async Task<IActionResult> SearchUsers([FromQuery] string userName)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out Guid userGuid))
+        try
         {
-            return Unauthorized(new ApiResponse<List<UserDto>> { Message = "Invalid user." });
-        }
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(currentUserId) || !Guid.TryParse(currentUserId, out Guid userGuid))
+                return Unauthorized(new ApiResponse<List<UserDto>> { Message = "Invalid user." });
 
-        var currentUser = await _userRepository.GetUserByIdAsync(userGuid);
-        if (currentUser == null || !currentUser.IsAdmin)
+            var currentUser = await _userRepository.GetUserByIdAsync(userGuid);
+            if (currentUser == null || !currentUser.IsAdmin)
+            {
+                return StatusCode(403, new ApiResponse<List<UserDto>> { Message = "Only administrators can search users." });
+            }
+
+            if (string.IsNullOrWhiteSpace(userName))
+                return BadRequest(new ApiResponse<List<UserDto>> { Message = "Search userName is required." });
+
+            var user = await _mediator.Send(new GetUserByUserNameQuery(userName));
+            if (user == null)
+                return NotFound(new ApiResponse<UserDto> { Message = "User not found." });
+
+            return Ok(new ApiResponse<UserDto> { Message = "User retrieved successfully.", Data = user });
+        }
+        catch (Exception ex)
         {
-            return StatusCode(StatusCodes.Status403Forbidden,
-                new ApiResponse<List<UserDto>> { Message = "Only administrators can search users." });
+            return StatusCode(500, new { message = "An error occurred.", details = ex.Message });
         }
-
-        if (string.IsNullOrWhiteSpace(UserName))
-        {
-            return BadRequest(new ApiResponse<List<UserDto>> { Message = "Search UserName is required." });
-        }
-
-        var user = await _mediator.Send(new GetUserByUserNameQuery(UserName));
-
-        if (user == null)
-            return NotFound(new ApiResponse<UserDto> { Message = "User not found." });
-
-        return Ok(new ApiResponse<UserDto> { Message = "Users retrieved successfully.", Data = user });
     }
 }
