@@ -1,14 +1,14 @@
 ﻿using LLFS.LionsChatApp.Application.Response;
 using MediatR;
 
-namespace LLFS.LionsChat.Application.Users.Get;
+namespace LLFS.LionsChat.Application.Users.Services;
 
-public class LoginUserCommand : IRequest<LoginResponse>
+public class LoginCommand : IRequest<LoginResponse>
 {
     public string UserName { get; }
     public string Password { get; }
 
-    public LoginUserCommand(string userName, string password)
+    public LoginCommand(string userName, string password)
     {
         UserName = userName;
         Password = password;

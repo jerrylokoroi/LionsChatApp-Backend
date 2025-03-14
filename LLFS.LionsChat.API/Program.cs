@@ -1,5 +1,4 @@
 using LLFS.LionsChat.API.Hubs;
-using LLFS.LionsChat.API.Services;
 using LLFS.LionsChat.Data.DbContexts;
 using LLFS.LionsChat.Data.Repository;
 using LLFS.LionsChat.Domain.Contracts;
@@ -8,6 +7,7 @@ using LLFS.LionsChat.Application;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using LLFS.LionsChat.Application.Users.Services;
 
 const string frontendPolicyName = "AllowFrontend";
 

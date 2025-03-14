@@ -2,8 +2,6 @@
 using LLFS.LionsChat.Domain.Contracts;
 using LLFS.LionsChat.Domain.Models;
 using LLFS.LionsChat.Domain.Security;
-using LLFS.LionsChat.Domain.Validation;
-using LLFS.LionsChatApp.Application.Response;
 using LLFS.LionsChatApp.Application.Users.Create;
 using MediatR;
 

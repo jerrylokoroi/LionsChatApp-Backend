@@ -1,9 +1,9 @@
 ﻿using AutoMapper;
 using LLFS.LionsChat.Application.Users.Create;
 using LLFS.LionsChat.Application.Users.Get;
+using LLFS.LionsChat.Application.Users.Services;
 using LLFS.LionsChat.Application.Users.Update;
 using LLFS.LionsChat.Domain.Contracts;
-using LLFS.LionsChat.Domain.Security;
 using LLFS.LionsChatApp.Application.Response;
 using LLFS.LionsChatApp.Application.Users.Create;
 using LLFS.LionsChatApp.Application.Users.Get;
@@ -40,16 +40,17 @@ public class UserController : Controller
             var userDto = await _mediator.Send(getUserByUserNameQuery);
 
             if (userDto == null) return NotFound(new ApiResponse<UserDto> { Message = "User not found." });
-            return Ok(new ApiResponse<UserDto> { Data = userDto });
-
+            return Ok(new ApiResponse<UserDto>
+            {
+                Data = userDto,
+                Message = "User retrieved successfully."
+            });
         }
         catch (Exception ex)
         {
 
             return StatusCode(500, new { message = "An error occurred.", details = ex.Message });
         }
-
-
     }
 
     [HttpPost("register")]
@@ -80,7 +81,7 @@ public class UserController : Controller
     {
         try
         {
-            var loginUserCommand = new LoginUserCommand(userDto.UserName, userDto.Password);
+            var loginUserCommand = new LoginCommand(userDto.UserName, userDto.Password);
             var loginResponse = await _mediator.Send(loginUserCommand);
 
             if (loginUserCommand == null)
@@ -102,7 +103,7 @@ public class UserController : Controller
 
 
     [HttpPost("assign-admin/{userName}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "User")]
     public async Task<IActionResult> AssignAdmin(string userName)
     {
 
@@ -131,7 +132,7 @@ public class UserController : Controller
     }
 
     [HttpGet("search")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "User")]
     public async Task<IActionResult> SearchUsers([FromQuery] string userName)
     {
         try
