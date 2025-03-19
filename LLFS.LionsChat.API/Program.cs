@@ -10,6 +10,8 @@ using LLFS.LionsChat.Application.Hubs;
 using LLFS.LionsChat.Application.Users.Services;
 using FluentValidation;
 using LLFS.LionsChat.Application.Chatrooms.Create;
+using LLFS.LionsChat.Application.Messages.Create;
+using LLFS.LionsChat.Application.Messages.Services;
 
 const string frontendPolicyName = "AllowFrontend";
 
@@ -39,8 +41,12 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IChatroomRepository, ChatroomRepository>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IMessageRepository, MessageRepository>();
+builder.Services.AddScoped<IChatService, ChatService>();
+
 builder.Services.AddApplication();
+
 builder.Services.AddTransient<IValidator<ChatroomForCreationDto>, CreateChatroomValidator>();
+builder.Services.AddTransient<IValidator<CreateMessageCommand>, CreateMessageCommandValidator>();
 
 
 builder.Services.AddAuthentication("Bearer")

@@ -11,5 +11,6 @@ namespace LLFS.LionsChat.Domain.Contracts
 		Task UpdateUserAsync(User user);
         Task<User?> GetUserByIdAsync(Guid userGuid);
 		Task<List<User>> SearchUsersAsync(string query);
+		Task<List<User>> GetUsersByIdsAsync(List<Guid> userIds);
 	}
 }

@@ -7,4 +7,5 @@ public interface IMessageRepository
 	Task AddMessageAsync(Message message);
 	Task<List<Message>> GetMessagesByChatroomIdAsync(Guid chatroomId);
 	Task<List<Message>> GetMessagesByChatroomIdAndDateAsync(Guid chatroomId, DateTimeOffset fromDate);
+	Task<bool> SaveChangesAsync();
 }

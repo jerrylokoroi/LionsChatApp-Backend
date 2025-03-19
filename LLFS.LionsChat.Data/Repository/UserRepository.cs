@@ -57,4 +57,11 @@ public class UserRepository : IUserRepository
 			.Where(u => u.UserName.ToLower().Contains(query.ToLower()))
 			.ToListAsync();
 	}
+
+	public async Task<List<User>> GetUsersByIdsAsync(List<Guid> userIds)
+	{
+		return await _context.Users
+			.Where(u => userIds.Contains(u.Id))
+			.ToListAsync();
+	}
 }

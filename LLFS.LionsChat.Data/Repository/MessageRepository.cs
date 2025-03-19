@@ -17,7 +17,6 @@ public class MessageRepository : IMessageRepository
 	public async Task AddMessageAsync(Message message)
 	{
 		await _context.Messages.AddAsync(message);
-		await _context.SaveChangesAsync();
 	}
 
     public async Task<List<Message>> GetMessagesByChatroomIdAsync(Guid chatroomId)
@@ -35,4 +34,9 @@ public class MessageRepository : IMessageRepository
             .OrderBy(m => m.CreatedAt)
             .ToListAsync();
     }
+
+	public async Task<bool> SaveChangesAsync()
+	{
+		return (await _context.SaveChangesAsync() > 0);
+	}
 }

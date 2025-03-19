@@ -12,6 +12,8 @@ using LLFS.LionsChat.Application.Hubs;
 using LLFS.LionsChat.Application.Chatrooms.Delete;
 using LLFS.LionsChat.Application.Chatrooms.Profiles;
 using FluentValidation;
+using LLFS.LionsChat.Application.Messages.Create;
+using LLFS.LionsChat.Application.Messages.Get;
 
 namespace LLFS.LionsChat.API.Controllers;
 
@@ -150,79 +152,64 @@ public class ChatroomController : ControllerBase
         }
     }
 
-    [HttpGet("{id}/messages")]
+	[HttpGet("{id}/messages")]
 	public async Task<IActionResult> GetMessagesByChatroomId(Guid id)
 	{
-		var messages = await _messageRepository.GetMessagesByChatroomIdAsync(id);
-		if (messages == null || !messages.Any())
-		{
-			return Ok(new ApiResponse<List<MessageResponse>> { Message = "No messages found.", Data = [] });
-		}
-		return Ok(new ApiResponse<List<Message>> { Message = "Messages retrieved successfully.", Data = messages });
-	}
-
-	[HttpPost("{id}/messages")]
-	public async Task<IActionResult> AddMessageToChatroom(Guid id, [FromBody] MessageResponse messageRequest)
-	{
-		Console.WriteLine($"Received request for chatroom {id}, user {messageRequest.UserId}");
-		var chatroom = await _chatroomRepository.GetChatroomByIdAsync(id);
-		if (chatroom == null)
-		{
-			Console.WriteLine("Chatroom not found");
-			return NotFound(new ApiResponse<string> { Message = "Chatroom not found." });
-		}
-		Console.WriteLine("Chatroom found");
-
 		try
 		{
-			var user = await _userRepository.GetUserByIdAsync(messageRequest.UserId);
-			if (user == null)
+			var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+			if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out Guid userGuid))
 			{
-				Console.WriteLine("User not found");
-				return BadRequest(new ApiResponse<string> { Message = "User not found." });
+				return Unauthorized(new ApiResponse<string> { Message = "Invalid user." });
 			}
-			Console.WriteLine("User found");
 
-			var messageEntity = new Message
+			var getMessagesByChatroomIdQuery = await _mediator.Send(new GetMessagesByChatroomIdQuery { ChatroomId = id });
+			if (!getMessagesByChatroomIdQuery.Any())
 			{
-				Id = Guid.NewGuid(),
-				ChatroomId = id,
-				Content = messageRequest.Text,
-				CreatedById = messageRequest.UserId,
-				CreatedAt = DateTimeOffset.UtcNow
-			};
-			Console.WriteLine("Message entity created");
+				return Ok(new ApiResponse<List<MessageDto>> { Message = "No messages found.", Data = [] });
+			}
 
-			await _messageRepository.AddMessageAsync(messageEntity);
-			Console.WriteLine("Message saved to database");
-
-			var messageResponse = new MessageResponse
-			{
-				UserId = messageEntity.CreatedById,
-				Text = messageEntity.Content,
-				UserName = user.UserName,
-				CreatedAt = messageEntity.CreatedAt
-			};
-			Console.WriteLine($"Broadcasting to group {id}");
-			await _hubContext.Clients.Group(id.ToString()).SendAsync("ReceiveMessage", messageResponse);
-			Console.WriteLine("Message broadcasted");
-
-			var messageDto = new MessageDto
-			{
-				Id = messageEntity.Id,
-				ChatroomId = messageEntity.ChatroomId,
-				Content = messageEntity.Content,
-				CreatedAt = messageEntity.CreatedAt,
-				CreatedById = messageEntity.CreatedById,
-				UserName = user.UserName
-			};
-
-			return Ok(new ApiResponse<MessageDto> { Message = "Message added successfully.", Data = messageDto });
+			return Ok(new ApiResponse<List<MessageDto>> { Message = "Messages retrieved successfully.", Data = getMessagesByChatroomIdQuery });
 		}
 		catch (Exception ex)
 		{
-			Console.WriteLine($"Error: {ex.Message}");
-			Console.WriteLine($"Stack trace: {ex.StackTrace}");
+			return StatusCode(500, new ApiResponse<string> { Message = "Internal server error", Data = ex.Message });
+		}
+	}
+
+	[HttpPost("{id}/messages")]
+	public async Task<IActionResult> AddMessageToChatroom(Guid id, [FromBody] MessageForCreationDto messageDto)
+	{
+		try
+		{
+			var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+			if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out Guid userGuid))
+			{
+				return Unauthorized(new ApiResponse<string> { Message = "Invalid user." });
+			}
+
+			var createMessageCommand = new CreateMessageCommand
+			{
+				ChatroomId = id,
+				UserId = userGuid,
+				Content = messageDto.Content
+			};
+
+			var createdMessage = await _mediator.Send(createMessageCommand);
+
+			return Ok(new ApiResponse<MessageForCreationDto> { Message = "Message added successfully.", Data = createdMessage });
+		}
+		catch (ValidationException ex)
+		{
+			return BadRequest(new ApiResponse<MessageForCreationDto>
+			{
+				Message = "Validation failed.",
+				Data = messageDto,
+				Errors = ex.Errors.Select(e => e.ErrorMessage).ToList()
+			});
+		}
+		catch (Exception ex)
+		{
 			return StatusCode(500, new ApiResponse<string> { Message = "Internal server error", Data = ex.Message });
 		}
 	}
