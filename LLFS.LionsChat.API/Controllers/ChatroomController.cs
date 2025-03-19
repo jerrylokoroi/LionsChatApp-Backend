@@ -1,11 +1,17 @@
-﻿using LLFS.LionsChat.API.Hubs;
-using LLFS.LionsChat.Domain.Contracts;
+﻿using LLFS.LionsChat.Domain.Contracts;
 using LLFS.LionsChat.Domain.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using System.Security.Claims;
 using LLFS.LionsChatApp.Application.Response;
+using MediatR;
+using LLFS.LionsChat.Application.Chatrooms.Get;
+using LLFS.LionsChat.Application.Chatrooms.Create;
+using LLFS.LionsChat.Application.Hubs;
+using LLFS.LionsChat.Application.Chatrooms.Delete;
+using LLFS.LionsChat.Application.Chatrooms.Profiles;
+using FluentValidation;
 
 namespace LLFS.LionsChat.API.Controllers;
 
@@ -18,112 +24,133 @@ public class ChatroomController : ControllerBase
 	private readonly IUserRepository _userRepository;
 	private readonly IMessageRepository _messageRepository;
 	private readonly IHubContext<LionsChatHub> _hubContext;
+	private readonly IMediator _mediator;
+	private readonly IValidator<ChatroomForCreationDto> _chatroomValidator;
 
-	public ChatroomController(IChatroomRepository chatroomRepository, IUserRepository userRepository, IMessageRepository messageRepository, IHubContext<LionsChatHub> hubContext)
+    public ChatroomController(IChatroomRepository chatroomRepository, IUserRepository userRepository, IMessageRepository messageRepository, IHubContext<LionsChatHub> hubContext, IMediator mediator, IValidator<ChatroomForCreationDto> validator)
 	{
 		_chatroomRepository = chatroomRepository ?? throw new ArgumentNullException(nameof(chatroomRepository));
 		_userRepository = userRepository ?? throw new ArgumentNullException(nameof(userRepository));
 		_messageRepository = messageRepository ?? throw new ArgumentNullException(nameof(messageRepository));
 		_hubContext = hubContext ?? throw new ArgumentNullException(nameof(hubContext));
-	}
+        _mediator = mediator ?? throw new ArgumentNullException(nameof(mediator));
+        _chatroomValidator = validator ?? throw new ArgumentNullException(nameof(validator));
+    }
 
 	[HttpGet]
     public async Task<IActionResult> GetAllChatrooms()
 	{
-		var chatrooms = await _chatroomRepository.GetAllChatroomsAsync();
-
-		if (!chatrooms.Any())
+		try
 		{
-			return NotFound(new ApiResponse<Chatroom> { Message = "No chatrooms found." });
-		}
+            var chatrooms = await _mediator.Send(new GetAllChatroomsQuery());
+            if (!chatrooms.Any())
+            {
+                return NotFound(new ApiResponse<Chatroom> { Message = "No chatrooms found." });
+            }
 
-		return Ok(new ApiResponse<List<Chatroom>> { Message = "Chatrooms retrieved successfully.", Data = chatrooms });
-	}
+            return Ok(new ApiResponse<List<ChatroomDto>> { Message = "Chatrooms retrieved successfully.", Data = chatrooms });
+        }
+        catch (Exception ex)
+		{
+            return StatusCode(500, new ApiResponse<string> { Message = "Internal server error", Data = ex.Message });
+        }
+    }
 
 	[HttpGet("{id}")]
 	public async Task<IActionResult> GetChatroomById(Guid id)
 	{
-		var chatroom = await _chatroomRepository.GetChatroomByIdAsync(id);
-		if (chatroom == null)
+		try
 		{
-			return NotFound(new ApiResponse<Chatroom> { Message = "Chatroom not found." });
-		}
-		return Ok(new ApiResponse<Chatroom> { Message = "Chatroom retrieved successfully.", Data = chatroom });
-	}
+            var chatroom = await _mediator.Send(new GetChatroomByIdQuery { Id = id }); if (chatroom == null)
+            {
+                return NotFound(new ApiResponse<Chatroom> { Message = "Chatroom not found." });
+            }
+            return Ok(new ApiResponse<ChatroomDto> { Message = "Chatroom retrieved successfully.", Data = chatroom });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new ApiResponse<string> { Message = "Internal server error", Data = ex.Message });
+        }
+    }
 
-	[HttpPost("add-chatroom")]
-	[Authorize(Policy = "AdminOnly")]
-	public async Task<IActionResult> AddChatroom([FromBody] Chatroom chatroom)
-	{
-		var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-		if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out Guid userGuid))
+    [HttpPost("add-chatroom")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> AddChatroom([FromBody] ChatroomForCreationDto chatroomDto)
+    {
+        try
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out Guid userGuid))
+            {
+                return Unauthorized(new ApiResponse<ChatroomForCreationDto> { Message = "Invalid user." });
+            }
+
+            var currentUser = await _userRepository.GetUserByIdAsync(userGuid);
+            if (currentUser == null || !currentUser.IsAdmin)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden,
+                    new ApiResponse<ChatroomForCreationDto> { Message = "Only administrators can create chatrooms." });
+            }
+
+            var command = new CreateChatroomCommand
+            {
+                Name = chatroomDto.Name,
+                MemberUserNames = chatroomDto.Members?.Select(m => m.UserName).ToList()
+            };
+
+            var chatroom = await _mediator.Send(command);
+
+            var chatroomDtoResponse = new ChatroomDto
+            {
+                Id = chatroom.Id,
+                Name = chatroom.Name,
+                Members = chatroom.Members.Select(m => m.UserName).ToList()
+            };
+
+            return CreatedAtAction(nameof(GetChatroomById), new { id = chatroom.Id },
+                new ApiResponse<ChatroomDto> { Message = "Chatroom added successfully.", Data = chatroomDtoResponse });
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new ApiResponse<ChatroomForCreationDto>
+            {
+                Message = "Validation failed.",
+                Data = chatroomDto,
+                Errors = ex.Errors.Select(e => e.ErrorMessage).ToList()
+            });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new ApiResponse<string> { Message = "Internal server error", Data = ex.Message });
+        }
+    }
+
+
+    [HttpDelete("{id}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> DeleteChatroom(Guid id)
+    {
+		try
 		{
-			return Unauthorized(new ApiResponse<Chatroom> { Message = "Invalid user." });
-		}
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out Guid userGuid))
+                return Unauthorized(new ApiResponse<Chatroom> { Message = "Invalid user." });
 
-		var currentUser = await _userRepository.GetUserByIdAsync(userGuid);
-		if (currentUser == null || !currentUser.IsAdmin)
-		{
-			return StatusCode(StatusCodes.Status403Forbidden,
-				new ApiResponse<Chatroom> { Message = "Only administrators can create chatrooms." });
-		}
+            var currentUser = await _userRepository.GetUserByIdAsync(userGuid);
+            if (currentUser == null || !currentUser.IsAdmin)
+                return StatusCode(StatusCodes.Status403Forbidden,
+                    new ApiResponse<Chatroom> { Message = "Only administrators can delete chatrooms." });
 
-		if (string.IsNullOrWhiteSpace(chatroom.Name))
-		{
-			return BadRequest(new ApiResponse<Chatroom> { Message = "Chatroom name is required." });
-		}
+            await _mediator.Send(new DeleteChatroomCommand { Id = id });
+            return Ok(new ApiResponse<Chatroom> { Message = "Chatroom deleted successfully." });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new ApiResponse<string> { Message = "Internal server error", Data = ex.Message });
+        }
+    }
 
-		if (await _chatroomRepository.ChatroomExistsAsync(chatroom.Name))
-		{
-			return Conflict(new ApiResponse<Chatroom> { Message = "Chatroom already exists." });
-		}
-
-		if (chatroom.Members != null && chatroom.Members.Any())
-		{
-			foreach (var member in chatroom.Members)
-			{
-				var existingUser = await _userRepository.GetUserByUserNameAsync(member.UserName);
-				if (existingUser == null)
-				{
-					return BadRequest(new ApiResponse<Chatroom> { Message = $"User '{member.UserName}' does not exist." });
-				}
-			}
-		}
-
-		await _chatroomRepository.AddChatroomAsync(chatroom);
-		return CreatedAtAction(nameof(GetChatroomById), new { id = chatroom.Id },
-			new ApiResponse<Chatroom> { Message = "Chatroom added successfully.", Data = chatroom });
-	}
-
-	[HttpDelete("{id}")]
-	[Authorize(Roles = "Admin")]
-	public async Task<IActionResult> DeleteChatroom(Guid id)
-	{
-		var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-		if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out Guid userGuid))
-		{
-			return Unauthorized(new ApiResponse<Chatroom> { Message = "Invalid user." });
-		}
-
-		var currentUser = await _userRepository.GetUserByIdAsync(userGuid);
-		if (currentUser == null || !currentUser.IsAdmin)
-		{
-			return StatusCode(StatusCodes.Status403Forbidden,
-				new ApiResponse<Chatroom> { Message = "Only administrators can delete chatrooms." });
-		}
-
-		var chatroom = await _chatroomRepository.GetChatroomByIdAsync(id);
-		if (chatroom == null)
-		{
-			return NotFound(new ApiResponse<Chatroom> { Message = "Chatroom not found." });
-		}
-
-		await _chatroomRepository.DeleteChatroom(chatroom);
-		await _hubContext.Clients.Group(id.ToString()).SendAsync("GroupDeleted", id.ToString());
-		return Ok(new ApiResponse<Chatroom> { Message = "Chatroom deleted successfully." });
-	}
-
-	[HttpGet("{id}/messages")]
+    [HttpGet("{id}/messages")]
 	public async Task<IActionResult> GetMessagesByChatroomId(Guid id)
 	{
 		var messages = await _messageRepository.GetMessagesByChatroomIdAsync(id);
