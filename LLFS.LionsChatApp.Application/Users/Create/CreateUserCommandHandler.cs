@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using FluentValidation;
 using LLFS.LionsChat.Domain.Contracts;
 using LLFS.LionsChat.Domain.Models;
 using LLFS.LionsChat.Domain.Security;
@@ -11,24 +12,23 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, UserF
 {
     private readonly IUserRepository _userRepository;
     private readonly IMapper _mapper;
+    private readonly IValidator<CreateUserCommand> _validator;
 
-    public CreateUserCommandHandler(IUserRepository userRepository, IMapper mapper)
+    public CreateUserCommandHandler(IUserRepository userRepository, IMapper mapper, IValidator<CreateUserCommand> validator)
     {
         _userRepository = userRepository;
         _mapper = mapper;
+        _validator = validator;
     }
 
     public async Task<UserForCreationDto> Handle(CreateUserCommand request, CancellationToken cancellationToken)
     {
+        var createUserCommandValidator = await _validator.ValidateAsync(request, cancellationToken);
 
-        //if (string.IsNullOrWhiteSpace(userForCreationDto.UserName) || string.IsNullOrWhiteSpace(userForCreationDto.Password))
-        //    return BadRequest(new ApiResponse<UserForCreationDto> { Message = "Username and password are required." });
-
-        //if (!RegistrationValidator.IsValidUserName(userForCreationDto.UserName))
-        //    return BadRequest(new ApiResponse<UserForCreationDto> { Message = "Username is required." });
-
-        //if (!RegistrationValidator.IsValidPassword(userForCreationDto.Password))
-        //    return BadRequest(new ApiResponse<UserForCreationDto> { Message = "Password must be at least 8 characters long, include 1 number, 1 uppercase letter, and 1 special character." });
+        if (!createUserCommandValidator.IsValid)
+        {
+            throw new ValidationException(createUserCommandValidator.Errors);
+        }
 
         if (await _userRepository.UserExistsAsync(request.UserName))
             throw new InvalidOperationException("User already exists.");

@@ -1,4 +1,4 @@
-﻿//using FluentValidation;
+﻿using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LLFS.LionsChat.Application;
@@ -10,7 +10,8 @@ public static class DependencyInjection
         {
             config.RegisterServicesFromAssemblyContaining<ApplicationAssemblyReference>();
         });
-        //services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
+
+        services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
 
         return services;
     }

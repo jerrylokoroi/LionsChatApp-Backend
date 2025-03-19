@@ -1,4 +1,5 @@
-﻿using LLFS.LionsChat.Domain.Contracts;
+﻿using FluentValidation;
+using LLFS.LionsChat.Domain.Contracts;
 using MediatR;
 
 namespace LLFS.LionsChat.Application.Users.Update;
@@ -6,10 +7,12 @@ namespace LLFS.LionsChat.Application.Users.Update;
 public class UpdateUserRoleCommandHandler : IRequestHandler<UpdateUserRoleCommand, bool>
 {
     private readonly IUserRepository _userRepository;
+    private readonly IValidator<UpdateUserRoleCommand> _validator;
 
-    public UpdateUserRoleCommandHandler(IUserRepository userRepository)
+    public UpdateUserRoleCommandHandler(IUserRepository userRepository, IValidator<UpdateUserRoleCommand> validator)
     {
         _userRepository = userRepository;
+        _validator = validator;
     }
 
     public async Task<bool> Handle(UpdateUserRoleCommand request, CancellationToken cancellationToken)
