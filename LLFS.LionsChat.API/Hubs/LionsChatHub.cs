@@ -68,7 +68,7 @@ public class LionsChatHub : Hub
 
 		Context.Items["chatroomId"] = chatroomId;
 
-		var userId = Context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+		var userId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 		if (userId != null)
 		{
 			var user = await _userRepository.GetUserByIdAsync(Guid.Parse(userId));
@@ -87,7 +87,7 @@ public class LionsChatHub : Hub
 
 	public async Task LeaveChatroom(string chatroomId)
     {
-        var userId = Context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        var userId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (userId != null)
         {
             var user = await _userRepository.GetUserByIdAsync(Guid.Parse(userId));
@@ -100,14 +100,14 @@ public class LionsChatHub : Hub
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, chatroomId);
     }
 
-    public override async Task OnDisconnectedAsync(Exception exception)
+    public override async Task OnDisconnectedAsync(Exception? exception)
     {
         if (Context.Items.TryGetValue("chatroomId", out var chatroomIdObj))
         {
-            string chatroomId = chatroomIdObj as string;
+            string? chatroomId = chatroomIdObj as string;
             if (chatroomId != null)
             {
-                var userId = Context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                var userId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
                 if (userId != null)
                 {
                     var user = await _userRepository.GetUserByIdAsync(Guid.Parse(userId));

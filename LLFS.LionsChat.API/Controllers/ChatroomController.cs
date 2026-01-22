@@ -106,7 +106,7 @@ public class ChatroomController : ControllerBase
             {
                 Id = chatroom.Id,
                 Name = chatroom.Name,
-                Members = chatroom.Members.Select(m => m.UserName).ToList()
+                Members = chatroom.Members?.Select(m => m.UserName).ToList()
             };
 
             return CreatedAtAction(nameof(GetChatroomById), new { id = chatroom.Id },
