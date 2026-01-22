@@ -23,7 +23,11 @@ builder.Services.AddCors(options =>
 {
 	options.AddPolicy(frontendPolicyName, policy =>
 	{
-		policy.WithOrigins("https://icy-sea-002ceee03.6.azurestaticapps.net", "http://localhost:5500", "http://127.0.0.1:5500")
+		policy.WithOrigins(
+			"https://icy-sea-002ceee03.6.azurestaticapps.net", 
+			"http://localhost:5500", 
+			"http://127.0.0.1:5500",
+			"https://lionschatapp-frontend.vercel.app")
 			  .AllowAnyHeader()
 			  .AllowAnyMethod()
 			  .AllowCredentials();

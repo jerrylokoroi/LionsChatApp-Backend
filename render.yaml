@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: lionschat-backend
+    runtime: docker
+    plan: free
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__LionsChatDbConnectionString
+        sync: false
+      - key: JwtSettings__SecretKey
+        generateValue: true
+        sync: false
+      - key: JwtSettings__Issuer
+        sync: false
+      - key: JwtSettings__Audience
+        value: lionschatinfoapi
